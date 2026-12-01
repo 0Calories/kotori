@@ -2,6 +2,8 @@ import type { EntrySummary } from "@kotori/contracts"
 import { Pressable, View } from "react-native"
 import { posLabel } from "../i18n/strings.ts"
 import { labelItems, resultLabels, reviewStateChip } from "../lib/entry.ts"
+import { readingBeside } from "../lib/furigana.ts"
+import { useFuriganaMode } from "../session/preferences.ts"
 import { useSession } from "../session/SessionProvider.tsx"
 import { useTheme } from "../theme/ThemeProvider.tsx"
 import { AudioButton } from "./AudioButton.tsx"
@@ -27,6 +29,7 @@ export const ResultRow = ({
 }) => {
   const theme = useTheme()
   const { t } = useSession()
+  const [furigana] = useFuriganaMode()
   const pos = posLabel(t, entry.partOfSpeech)
   const labels = labelItems(t, resultLabels(entry.labels))
   const reviewChip = reviewStateChip(t, entry)
@@ -54,10 +57,16 @@ export const ResultRow = ({
       >
         <View style={{ gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-            <Headword language={entry.language} size={entry.language === "ja" ? 24 : 21} style={{ lineHeight: 30 }}>
+            <Headword
+              language={entry.language}
+              size={entry.language === "ja" ? 24 : 21}
+              lineHeight={30}
+              reading={entry.reading}
+              inLink
+            >
               {entry.headword}
             </Headword>
-            {entry.reading.length > 0 && entry.reading !== entry.headword ? (
+            {readingBeside(furigana, entry.language) && entry.reading.length > 0 && entry.reading !== entry.headword ? (
               <Text jp={entry.language === "ja"} variant="small" color="textMuted">
                 {entry.reading}
               </Text>

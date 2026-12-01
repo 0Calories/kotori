@@ -5,6 +5,7 @@ import { View } from "react-native"
 import { useHowToSay } from "../../src/api/queries.ts"
 import { Button } from "../../src/components/Button.tsx"
 import { Card } from "../../src/components/Card.tsx"
+import { Headword } from "../../src/components/Headword.tsx"
 import { Icon } from "../../src/components/Icon.tsx"
 import { Input } from "../../src/components/Input.tsx"
 import { Mascot } from "../../src/components/Mascot.tsx"
@@ -14,6 +15,8 @@ import { Screen, Section } from "../../src/components/Screen.tsx"
 import { Segmented } from "../../src/components/Segmented.tsx"
 import { ErrorState, MascotMessage } from "../../src/components/States.tsx"
 import { Text } from "../../src/components/Text.tsx"
+import { readingBeside } from "../../src/lib/furigana.ts"
+import { useFuriganaMode } from "../../src/session/preferences.ts"
 import { useSession } from "../../src/session/SessionProvider.tsx"
 import { useTheme } from "../../src/theme/ThemeProvider.tsx"
 
@@ -23,7 +26,8 @@ const Result = ({ result }: { readonly result: HowToSayResult }) => {
   const theme = useTheme()
   const router = useRouter()
   const { t, profile } = useSession()
-  // Key words are in the language being learned; Japanese ones get the mincho face, like headwords.
+  const [furigana] = useFuriganaMode()
+  // Key words are in the language being learned; Japanese ones are set like headwords, reading and all.
   const japanese = profile?.targetLanguage !== "en"
   return (
     <View style={{ gap: theme.space.lg }}>
@@ -76,10 +80,16 @@ const Result = ({ result }: { readonly result: HowToSayResult }) => {
                 }}
               >
                 <View style={{ minWidth: 84 }}>
-                  <Text mincho={japanese} variant="strong" size={japanese ? 22 : 17}>
-                    {word.word}
-                  </Text>
-                  {word.reading !== word.word ? (
+                  {japanese ? (
+                    <Headword language="ja" size={22} reading={word.reading} inLink={word.entryId !== null}>
+                      {word.word}
+                    </Headword>
+                  ) : (
+                    <Text variant="strong" size={17}>
+                      {word.word}
+                    </Text>
+                  )}
+                  {readingBeside(furigana, japanese ? "ja" : "en") && word.reading !== word.word ? (
                     <Text jp variant="caption" color="textMuted">
                       {word.reading}
                     </Text>

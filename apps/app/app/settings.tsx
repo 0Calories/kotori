@@ -1,6 +1,6 @@
 import type { Language } from "@kotori/contracts"
 import { useRouter } from "expo-router"
-import { Switch, View } from "react-native"
+import { Platform, View } from "react-native"
 import { apiUrl } from "../src/api/config.ts"
 import { useHealth } from "../src/api/queries.ts"
 import { ChangePassword, DeleteAccount, GoogleAccount } from "../src/components/AccountSettings.tsx"
@@ -13,7 +13,8 @@ import { Mascot } from "../src/components/Mascot.tsx"
 import { Header, Screen, Section } from "../src/components/Screen.tsx"
 import { Segmented } from "../src/components/Segmented.tsx"
 import { Text } from "../src/components/Text.tsx"
-import { usePreference } from "../src/session/preferences.ts"
+import { FURIGANA_MODES, type FuriganaMode } from "../src/lib/furigana.ts"
+import { useFuriganaMode } from "../src/session/preferences.ts"
 import { useSession } from "../src/session/SessionProvider.tsx"
 import { useTheme, useThemeName } from "../src/theme/ThemeProvider.tsx"
 import type { ThemeName } from "../src/theme/tokens.ts"
@@ -60,11 +61,16 @@ const ServerDiagnostics = () => {
   )
 }
 
+/** Whether there is a pointer to hover with: a mouse or trackpad, not a finger. */
+const canHover = Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches
+
 export default function SettingsScreen() {
   const theme = useTheme()
   const router = useRouter()
   const { t, profile, updateProfile, signOut } = useSession()
-  const [furigana, setFurigana] = usePreference("furigana", true)
+  const [furigana, setFurigana] = useFuriganaMode()
+  // Without a pointer the hover mode is worked by tapping, and says so.
+  const tap = (mode: FuriganaMode) => mode === "hover" && !canHover
   const [themeName, setThemeName] = useThemeName()
   if (profile === null) return null
 
@@ -89,17 +95,25 @@ export default function SettingsScreen() {
             { value: "en", label: t.settings.english }
           ]}
         />
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text style={{ flex: 1 }}>{t.settings.furigana}</Text>
-          <Switch
-            value={furigana}
-            onValueChange={setFurigana}
-            trackColor={{ true: theme.color.primary, false: theme.color.border }}
-            thumbColor={theme.color.surface}
-            {...{ activeThumbColor: theme.color.surface }}
-          />
-        </View>
       </Card>
+
+      {profile.targetLanguage === "ja" ? (
+        <Section title={t.settings.furigana}>
+          <Card style={{ gap: theme.space.md }}>
+            <Segmented<FuriganaMode>
+              value={furigana}
+              onChange={setFurigana}
+              options={FURIGANA_MODES.map((mode) => ({
+                value: mode,
+                label: tap(mode) ? t.settings.furiganaTap.label : t.settings.furiganaMode[mode]
+              }))}
+            />
+            <Text variant="small" color="textMuted">
+              {tap(furigana) ? t.settings.furiganaTap.hint : t.settings.furiganaHint[furigana]}
+            </Text>
+          </Card>
+        </Section>
+      ) : null}
 
       <Section title={t.settings.theme}>
         <Card>

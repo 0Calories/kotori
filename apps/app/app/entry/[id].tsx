@@ -32,9 +32,11 @@ import {
   wordCautions
 } from "../../src/lib/entry.ts"
 import { findForm } from "../../src/lib/forms.ts"
+import { readingBeside } from "../../src/lib/furigana.ts"
 import { noteErrorText, noteOn } from "../../src/lib/notes.ts"
 import { entryIdFromParam, entrySourcesHref } from "../../src/lib/sources.ts"
 import { formatDocumentTitle } from "../../src/lib/webChrome.ts"
+import { useFuriganaMode } from "../../src/session/preferences.ts"
 import { useSession } from "../../src/session/SessionProvider.tsx"
 import { useTheme } from "../../src/theme/ThemeProvider.tsx"
 
@@ -167,6 +169,7 @@ const SimilarList = ({
 }) => {
   const theme = useTheme()
   const { t } = useSession()
+  const [furigana] = useFuriganaMode()
   const router = useRouter()
   return (
     <Card padded={false} style={{ paddingHorizontal: theme.space.lg, paddingVertical: 2 }}>
@@ -188,10 +191,16 @@ const SimilarList = ({
         >
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-              <Headword language={language} size={language === "ja" ? 23 : 20} style={{ lineHeight: 28 }}>
+              <Headword
+                language={language}
+                size={language === "ja" ? 23 : 20}
+                lineHeight={28}
+                reading={word.reading}
+                inLink
+              >
                 {word.headword}
               </Headword>
-              {word.reading.length > 0 && word.reading !== word.headword ? (
+              {readingBeside(furigana, language) && word.reading.length > 0 && word.reading !== word.headword ? (
                 <Text jp={language === "ja"} variant="caption" color="textMuted">
                   {word.reading}
                 </Text>
@@ -258,6 +267,7 @@ export default function EntryScreen() {
   const notes = useNotes()
   const addNote = useAddNote()
   const removeNote = useRemoveNote()
+  const [furigana] = useFuriganaMode()
   const [showAll, setShowAll] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [noteError, setNoteError] = useState<string | null>(null)
@@ -323,7 +333,11 @@ export default function EntryScreen() {
   const forms = [data.headword, ...data.forms.map((form) => form.text), ...(language === "ja" ? [data.reading] : [])]
   const size = headwordSize(data.headword, language)
   const headwordAudio = data.audioUrl
-  const meta = [reading, data.usuallyKana ? t.entry.usuallyKana : null].filter((part): part is string => part !== null)
+  // Furigana carries the reading above the headword; without it the reading is written out below.
+  const meta = [
+    readingBeside(furigana, language) ? reading : null,
+    data.usuallyKana ? t.entry.usuallyKana : null
+  ].filter((part): part is string => part !== null)
   const origin = loanLine(t, data)
   const chips = heroItems(t, data)
 
@@ -386,11 +400,9 @@ export default function EntryScreen() {
         <Headword
           language={language}
           size={size}
-          style={
-            language === "en"
-              ? { lineHeight: Math.round(size * 1.15) }
-              : { lineHeight: Math.round(size * 1.1), letterSpacing: size * 0.02 }
-          }
+          lineHeight={Math.round(size * (language === "en" ? 1.15 : 1.1))}
+          {...(language === "en" ? {} : { tracking: size * 0.02 })}
+          reading={data.reading}
           selectable
           accessibilityRole="header"
         >

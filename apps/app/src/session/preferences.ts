@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { type FuriganaMode, furiganaMode } from "../lib/furigana.ts"
 import { storage } from "./storage"
 
 const listeners = new Map<string, Set<(value: string | null) => void>>()
@@ -40,4 +41,10 @@ export const usePreference = <A>(key: string, fallback: A) => {
   )
 
   return [value, update, loaded] as const
+}
+
+/** When readings show above kanji, and how to change it. Shared by every `Furigana` and the setting. */
+export const useFuriganaMode = () => {
+  const [stored, store] = usePreference<unknown>("furigana", "always")
+  return [furiganaMode(stored), store as (mode: FuriganaMode) => void] as const
 }
