@@ -48,7 +48,13 @@ const NoteRow = ({ note, onError }: { readonly note: Note; readonly onError: (me
           onPress={() => router.push({ pathname: "/entry/[id]", params: { id: String(entry.id) } })}
           style={{ flex: 1, gap: 4 }}
         >
-          <Headword language={entry.language} size={entry.language === "en" ? 21 : 24} style={{ lineHeight: 30 }}>
+          <Headword
+            language={entry.language}
+            size={entry.language === "en" ? 21 : 24}
+            lineHeight={30}
+            reading={entry.reading}
+            inLink
+          >
             {entry.headword}
           </Headword>
           <Text variant="small" color="textMuted" numberOfLines={2}>

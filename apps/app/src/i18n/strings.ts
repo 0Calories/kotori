@@ -493,7 +493,15 @@ const en = {
     learning: "I'm learning",
     japanese: "Japanese",
     english: "English",
-    furigana: "Show furigana",
+    furigana: "Furigana",
+    furiganaMode: { always: "Always", hover: "On hover", off: "Off" },
+    furiganaHint: {
+      always: "Readings show above the kanji.",
+      hover: "Readings stay hidden until you point at a word. Click a sentence to keep its readings showing.",
+      off: "No readings above the kanji. A word's reading is written beside it."
+    },
+    /** The hover mode where there is no pointer to hover with. */
+    furiganaTap: { label: "On tap", hint: "Readings stay hidden until you tap the text." },
     theme: "Theme",
     sora: "Sora",
     wakatake: "Wakatake",
@@ -1049,7 +1057,14 @@ const ja: Strings = {
     learning: "勉強している言語",
     japanese: "日本語",
     english: "英語",
-    furigana: "ふりがなを表示",
+    furigana: "ふりがな",
+    furiganaMode: { always: "常に表示", hover: "ホバーで表示", off: "オフ" },
+    furiganaHint: {
+      always: "漢字の上に読みを表示します。",
+      hover: "単語にカーソルを合わせると読みを表示します。文をクリックすると、その文の読みを表示したままにします。",
+      off: "漢字の上に読みを表示しません。単語の読みは横に表示します。"
+    },
+    furiganaTap: { label: "タップで表示", hint: "文字をタップすると読みを表示します。" },
     theme: "テーマ",
     sora: "空",
     wakatake: "若竹",

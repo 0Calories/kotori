@@ -60,7 +60,7 @@ export default function SourcesScreen() {
       ) : null}
       <View style={{ gap: theme.space.lg }}>
         <View style={{ gap: 6, paddingHorizontal: 6 }}>
-          <Headword language={data.language} size={data.language === "ja" ? 36 : 30} selectable>
+          <Headword language={data.language} size={data.language === "ja" ? 36 : 30} reading={data.reading} selectable>
             {data.headword}
           </Headword>
           <Text variant="small" color="textMuted">
