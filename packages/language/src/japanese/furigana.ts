@@ -32,3 +32,46 @@ export const furiganaToKana = (input: string) =>
   parseFurigana(input)
     .map((s) => s.reading ?? s.text)
     .join("")
+
+/** Hiragana, katakana, their iteration marks and the prolonged sound mark: what is read as it is written. */
+const KANA = /^[ぁ-ゖゝゞァ-ヺー-ヾ]/u
+/** Punctuation and spaces: written in the word, but not read. */
+const MARK = /^[\p{P}\p{Zs}]/u
+const RUNS = /[ぁ-ゖゝゞァ-ヺー-ヾ]+|[\p{P}\p{Zs}]+|[^ぁ-ゖゝゞァ-ヺー-ヾ\p{P}\p{Zs}]+/gu
+
+/** Katakana as hiragana, one character for one, so offsets into the folded text hold for the original. */
+const fold = (text: string) => text.replace(/[ァ-ヶヽヾ]/g, (kana) => String.fromCharCode(kana.charCodeAt(0) - 0x60))
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/**
+ * A word and its reading, split so that the reading sits on the kanji alone: 食べる read たべる
+ * is `{食|た}` then べる, and 取り引き read とりひき is `{取|と}` り `{引|ひ}` き. The kana written
+ * in the word (okurigana, an honorific お) are found in the reading, in either script, and
+ * what lies between them is the reading of each run of kanji. Punctuation in the word (the ・ of
+ * アイス・コーヒー) may be left out of the reading. A run of several kanji keeps one reading
+ * (`{毎朝|まいあさ}`): which kana belong to which kanji isn't in the spelling.
+ *
+ * A word whose reading repeats it comes back whole with no reading. One with nothing but kana in
+ * it that is read otherwise (は read わ), or whose kana aren't in its reading, keeps the reading
+ * over all of it.
+ */
+export const alignReading = (text: string, reading: string): Array<RubySegment> => {
+  if (reading.length === 0 || fold(reading) === fold(text)) return [{ text, reading: null }]
+  const runs = text.match(RUNS) ?? []
+  const whole = [{ text, reading }]
+  const read = (run: string) => !KANA.test(run) && !MARK.test(run)
+  // Kana must appear as written and punctuation may; the rest takes as little of the reading as lets the rest fit.
+  const pattern = runs
+    .map((run) => (KANA.test(run) ? `(${escape(fold(run))})` : MARK.test(run) ? `(${escape(run)})?` : "(.+?)"))
+    .join("")
+  const match = new RegExp(`^${pattern}$`, "u").exec(fold(reading))
+  if (match === null) return whole
+  let offset = 0
+  return runs.map((run, index) => {
+    const length = match[index + 1]?.length ?? 0
+    const segment = { text: run, reading: read(run) ? reading.slice(offset, offset + length) : null }
+    offset += length
+    return segment
+  })
+}
