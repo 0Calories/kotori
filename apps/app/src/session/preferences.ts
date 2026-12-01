@@ -45,6 +45,8 @@ export const usePreference = <A>(key: string, fallback: A) => {
 
 /** When readings show above kanji, and how to change it. Shared by every `Furigana` and the setting. */
 export const useFuriganaMode = () => {
-  const [stored, store] = usePreference<unknown>("furigana", "always")
-  return [furiganaMode(stored), store as (mode: FuriganaMode) => void] as const
+  // Stored as a boolean before there were modes; `furiganaMode` reads either.
+  const [stored, store] = usePreference<FuriganaMode | boolean>("furigana", "always")
+  const setMode: (mode: FuriganaMode) => void = store
+  return [furiganaMode(stored), setMode] as const
 }

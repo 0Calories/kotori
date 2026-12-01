@@ -14,19 +14,57 @@ export const furiganaMode = (stored: unknown): FuriganaMode => {
   return FURIGANA_MODES.find((mode) => mode === stored) ?? "always"
 }
 
+/** A word and its reading, as a headword or key word is listed. */
+export interface ListedWord {
+  readonly language: Language
+  readonly word: string
+  readonly reading: string
+  /** The word sits inside a link, so a tap on it opens the link and can't reveal its reading. */
+  readonly inLink?: boolean
+}
+
 /**
- * Whether a headword's reading is written out beside it. Furigana carries a Japanese word's
- * reading above its kanji; with furigana off the reading still has to be somewhere, and an
- * English word's pronunciation is never furigana.
+ * Whether a word's reading is written out beside it. Furigana carries a Japanese word's reading
+ * above its kanji, but with furigana off, or in `hover` mode where a link takes the tap and there
+ * is no pointer to hover with, the reading still has to be somewhere. An English word's
+ * pronunciation is never furigana. A reading that only repeats the word is never written.
  */
-export const readingBeside = (mode: FuriganaMode, language: Language): boolean => {
-  if (language === "en") return true
+export const readingBeside = (
+  mode: FuriganaMode,
+  canHover: boolean,
+  { language, word, reading, inLink = false }: ListedWord
+): boolean => {
+  if (reading.length === 0 || reading === word) return false
+  switch (language) {
+    case "en":
+      return true
+    case "ja":
+      switch (mode) {
+        case "always":
+          return false
+        case "hover":
+          return inLink && !canHover
+        case "off":
+          return true
+      }
+  }
+}
+
+/** How readings are set: in the line above their kanji, floating over it under the pointer, or not at all. */
+export type ReadingPlacement = "inFlow" | "floating" | "none"
+
+/** Where `Furigana` puts readings in a mode, and whether a tap on the text pins them in place. */
+export const readingPlacement = (
+  mode: FuriganaMode,
+  pinned: boolean
+): { readonly placement: ReadingPlacement; readonly pinnable: boolean } => {
   switch (mode) {
     case "always":
+      return { placement: "inFlow", pinnable: false }
     case "hover":
-      return false
+      return { placement: pinned ? "inFlow" : "floating", pinnable: true }
     case "off":
-      return true
+      return { placement: "none", pinnable: false }
   }
 }
 

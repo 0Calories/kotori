@@ -59,6 +59,13 @@ describe("furigana", () => {
       expect(aligned("アメリカ人", "アメリカじん")).toBe("アメリカ{人|じん}")
       expect(aligned("珈琲", "コーヒー")).toBe("{珈琲|コーヒー}")
       expect(aligned("Tシャツ", "ティーシャツ")).toBe("{T|ティー}シャツ")
+      expect(aligned("いすゞ", "イスヾ")).toBe("いすゞ")
+    })
+
+    it("lets punctuation in the word be left out of the reading", () => {
+      expect(aligned("アイス・コーヒー", "あいすこーひー")).toBe("アイス・コーヒー")
+      expect(aligned("お・茶", "おちゃ")).toBe("お・{茶|ちゃ}")
+      expect(aligned("お・茶", "お・ちゃ")).toBe("お・{茶|ちゃ}")
     })
 
     it("leaves a word with nothing to read differently alone", () => {

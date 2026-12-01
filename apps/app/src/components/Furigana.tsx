@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useId, useState, useSyncExternalStore } from "react"
 import { type AccessibilityRole, Pressable, View, type ViewStyle } from "react-native"
-import { type RubyUnit, rubyUnits, unitsText } from "../lib/furigana.ts"
+import { readingPlacement, type RubyUnit, rubyUnits, unitsText } from "../lib/furigana.ts"
+import { canHover } from "../lib/pointer.ts"
 import { useFuriganaMode } from "../session/preferences.ts"
 import { useTheme } from "../theme/ThemeProvider.tsx"
 import { type Palette } from "../theme/tokens.ts"
@@ -25,6 +26,23 @@ const EM_TOP = 0.444
  * Readings are half the size of the text under them, as ruby is set. Above a headword larger
  * than running text they grow a quarter as fast, so a 64pt word isn't read through 32pt kana.
  */
+/**
+ * The text a tap is keeping readings up on in `hover` mode. One at a time, so a tap on another
+ * text moves them there, and a second tap on the same text puts them away.
+ */
+let pinnedText: string | null = null
+const pinListeners = new Set<() => void>()
+const subscribePin = (listener: () => void) => {
+  pinListeners.add(listener)
+  return () => {
+    pinListeners.delete(listener)
+  }
+}
+const pin = (id: string | null) => {
+  pinnedText = id
+  pinListeners.forEach((listener) => listener())
+}
+
 const rubySizeFor = (size: number) => Math.max(9, Math.round(size <= 24 ? size * 0.5 : 12 + (size - 24) * 0.25))
 
 /**
@@ -56,6 +74,8 @@ export const Furigana = ({
   center,
   marks = NO_MARKS,
   tappable = true,
+  selectable = true,
+  numberOfLines,
   accessibilityRole
 }: {
   readonly text: string
@@ -74,15 +94,25 @@ export const Furigana = ({
   readonly marks?: ReadonlyArray<Mark>
   /** In `hover` mode a tap shows the readings. Off inside a link, where a tap belongs to the link. */
   readonly tappable?: boolean
+  /** Whether the text can be selected and copied. Off inside a link. */
+  readonly selectable?: boolean
+  /** Cut the text to this many lines, when it is set without readings or marks. */
+  readonly numberOfLines?: number | undefined
   readonly accessibilityRole?: AccessibilityRole | undefined
 }) => {
   const theme = useTheme()
   const [mode] = useFuriganaMode()
   const [boxes, measure] = useBoxes()
   const [hovered, setHovered] = useState<number | null>(null)
-  const [pinned, setPinned] = useState(false)
+  const id = useId()
+  const pinned = useSyncExternalStore(
+    subscribePin,
+    () => pinnedText === id,
+    () => false
+  )
+  const { placement, pinnable } = readingPlacement(mode, pinned)
 
-  const units = rubyUnits(text, mode === "off" ? {} : { furigana, reading })
+  const units = rubyUnits(text, placement === "none" ? {} : { furigana, reading })
   const annotated = units.some((unit) => unit.reading !== null)
   const plain = unitsText(units)
   const highlights = marks.flatMap((mark) => {
@@ -103,15 +133,21 @@ export const Furigana = ({
 
   if (!annotated && highlights.length + mistakes.length === 0) {
     return (
-      <Text {...glyphs} align={center ? "center" : undefined} accessibilityRole={accessibilityRole} selectable>
+      <Text
+        {...glyphs}
+        align={center ? "center" : undefined}
+        accessibilityRole={accessibilityRole}
+        selectable={selectable}
+        numberOfLines={numberOfLines}
+      >
         {text}
       </Text>
     )
   }
 
   // Readings take their place in the line, or (in `hover` mode) float over it without moving the text.
-  const inFlow = annotated && (mode === "always" || pinned)
-  const floating = annotated && !inFlow
+  const inFlow = annotated && placement === "inFlow"
+  const floating = annotated && placement === "floating"
   const rubySize = rubySizeFor(size)
   const rubyLine = Math.round(rubySize * GLYPH_BOX)
   // How far a reading reaches above the line box: its glyph box ends on top of the kanji's em box.
@@ -153,6 +189,7 @@ export const Furigana = ({
       weight="medium"
       size={rubySize}
       numberOfLines={1}
+      selectable={false}
       style={[{ color: theme.color.textMuted, lineHeight: rubyLine }, style]}
     >
       {unit.reading ?? "​"}
@@ -176,7 +213,7 @@ export const Furigana = ({
             key={unit.start}
             style={{ flexDirection: "row", alignItems: "flex-end", marginTop: inFlow ? -overhang : 0 }}
             onLayout={mistakes.some(mistaken(unit)) ? measure(String(unit.start)) : undefined}
-            {...(floating && word !== null
+            {...(floating && canHover && word !== null
               ? {
                   onPointerEnter: () => setHovered(word),
                   onPointerLeave: () => setHovered((current) => (current === word ? null : current))
@@ -199,8 +236,8 @@ export const Furigana = ({
                   style={{
                     position: "absolute",
                     top: -overhang,
-                    left: -Math.ceil((rubySize * unit.reading.length) / 2),
-                    right: -Math.ceil((rubySize * unit.reading.length) / 2),
+                    left: -Math.ceil((rubySize * Array.from(unit.reading).length) / 2),
+                    right: -Math.ceil((rubySize * Array.from(unit.reading).length) / 2),
                     alignItems: "center"
                   }}
                 >
@@ -220,22 +257,28 @@ export const Furigana = ({
                     }}
                   />
                 ) : null}
-                <Text {...glyphs}>{unit.base}</Text>
+                <Text {...glyphs} selectable={selectable}>
+                  {unit.base}
+                </Text>
               </View>
             </View>
-            {unit.tail.length > 0 ? <Text {...glyphs}>{unit.tail}</Text> : null}
+            {unit.tail.length > 0 ? (
+              <Text {...glyphs} selectable={selectable}>
+                {unit.tail}
+              </Text>
+            ) : null}
           </View>
         )
       })}
     </>
   )
 
-  return mode === "hover" && annotated && tappable ? (
+  return pinnable && annotated && tappable ? (
     <Pressable
       style={style}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={text}
-      onPress={() => setPinned((shown) => !shown)}
+      onPress={() => pin(pinned ? null : id)}
     >
       {children}
     </Pressable>

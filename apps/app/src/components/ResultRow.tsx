@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native"
 import { posLabel } from "../i18n/strings.ts"
 import { labelItems, resultLabels, reviewStateChip } from "../lib/entry.ts"
 import { readingBeside } from "../lib/furigana.ts"
+import { canHover } from "../lib/pointer.ts"
 import { useFuriganaMode } from "../session/preferences.ts"
 import { useSession } from "../session/SessionProvider.tsx"
 import { useTheme } from "../theme/ThemeProvider.tsx"
@@ -66,7 +67,12 @@ export const ResultRow = ({
             >
               {entry.headword}
             </Headword>
-            {readingBeside(furigana, entry.language) && entry.reading.length > 0 && entry.reading !== entry.headword ? (
+            {readingBeside(furigana, canHover, {
+              language: entry.language,
+              word: entry.headword,
+              reading: entry.reading,
+              inLink: true
+            }) ? (
               <Text jp={entry.language === "ja"} variant="small" color="textMuted">
                 {entry.reading}
               </Text>

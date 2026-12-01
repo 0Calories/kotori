@@ -43,6 +43,8 @@ export const Headword = ({
         lineHeight={lineHeight ?? Math.round(size * 1.5)}
         tracking={tracking}
         tappable={!inLink}
+        selectable={selectable ?? false}
+        numberOfLines={numberOfLines}
         accessibilityRole={accessibilityRole}
       />
     )

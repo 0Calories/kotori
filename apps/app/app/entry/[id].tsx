@@ -33,6 +33,7 @@ import {
 } from "../../src/lib/entry.ts"
 import { findForm } from "../../src/lib/forms.ts"
 import { readingBeside } from "../../src/lib/furigana.ts"
+import { canHover } from "../../src/lib/pointer.ts"
 import { noteErrorText, noteOn } from "../../src/lib/notes.ts"
 import { entryIdFromParam, entrySourcesHref } from "../../src/lib/sources.ts"
 import { formatDocumentTitle } from "../../src/lib/webChrome.ts"
@@ -200,7 +201,12 @@ const SimilarList = ({
               >
                 {word.headword}
               </Headword>
-              {readingBeside(furigana, language) && word.reading.length > 0 && word.reading !== word.headword ? (
+              {readingBeside(furigana, canHover, {
+                language,
+                word: word.headword,
+                reading: word.reading,
+                inLink: true
+              }) ? (
                 <Text jp={language === "ja"} variant="caption" color="textMuted">
                   {word.reading}
                 </Text>
@@ -335,7 +341,7 @@ export default function EntryScreen() {
   const headwordAudio = data.audioUrl
   // Furigana carries the reading above the headword; without it the reading is written out below.
   const meta = [
-    readingBeside(furigana, language) ? reading : null,
+    readingBeside(furigana, canHover, { language, word: data.headword, reading: data.reading }) ? reading : null,
     data.usuallyKana ? t.entry.usuallyKana : null
   ].filter((part): part is string => part !== null)
   const origin = loanLine(t, data)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { furiganaMode, readingBeside, rubyUnits, unitsText } from "../src/lib/furigana.ts"
+import { furiganaMode, readingBeside, readingPlacement, rubyUnits, unitsText } from "../src/lib/furigana.ts"
 
 /** Units as the notation would write them, with `/` between units. */
 const set = (units: ReturnType<typeof rubyUnits>) =>
@@ -24,15 +24,38 @@ describe("furiganaMode", () => {
 })
 
 describe("readingBeside", () => {
+  const ja = { language: "ja", word: "食べる", reading: "たべる" } as const
+
   it("writes a Japanese word's reading beside it only when furigana is off", () => {
-    expect(readingBeside("always", "ja")).toBe(false)
-    expect(readingBeside("hover", "ja")).toBe(false)
-    expect(readingBeside("off", "ja")).toBe(true)
+    expect(readingBeside("always", true, ja)).toBe(false)
+    expect(readingBeside("hover", true, ja)).toBe(false)
+    expect(readingBeside("off", true, ja)).toBe(true)
+  })
+
+  it("writes it beside a word in a link in hover mode when there is no pointer to hover with", () => {
+    expect(readingBeside("hover", false, { ...ja, inLink: true })).toBe(true)
+    expect(readingBeside("hover", true, { ...ja, inLink: true })).toBe(false)
+    expect(readingBeside("hover", false, ja)).toBe(false)
   })
 
   it("always writes an English word's pronunciation beside it", () => {
-    expect(readingBeside("always", "en")).toBe(true)
-    expect(readingBeside("off", "en")).toBe(true)
+    const en = { language: "en", word: "eat", reading: "iːt" } as const
+    expect(readingBeside("always", true, en)).toBe(true)
+    expect(readingBeside("off", true, en)).toBe(true)
+  })
+
+  it("never writes a reading that is missing or repeats the word", () => {
+    expect(readingBeside("off", true, { ...ja, reading: "" })).toBe(false)
+    expect(readingBeside("off", true, { ...ja, word: "たべる" })).toBe(false)
+  })
+})
+
+describe("readingPlacement", () => {
+  it("sets readings in the line always, over it on hover until pinned, and nowhere when off", () => {
+    expect(readingPlacement("always", false)).toEqual({ placement: "inFlow", pinnable: false })
+    expect(readingPlacement("hover", false)).toEqual({ placement: "floating", pinnable: true })
+    expect(readingPlacement("hover", true)).toEqual({ placement: "inFlow", pinnable: true })
+    expect(readingPlacement("off", false)).toEqual({ placement: "none", pinnable: false })
   })
 })
 

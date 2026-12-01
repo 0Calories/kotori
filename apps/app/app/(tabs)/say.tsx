@@ -16,6 +16,7 @@ import { Segmented } from "../../src/components/Segmented.tsx"
 import { ErrorState, MascotMessage } from "../../src/components/States.tsx"
 import { Text } from "../../src/components/Text.tsx"
 import { readingBeside } from "../../src/lib/furigana.ts"
+import { canHover } from "../../src/lib/pointer.ts"
 import { useFuriganaMode } from "../../src/session/preferences.ts"
 import { useSession } from "../../src/session/SessionProvider.tsx"
 import { useTheme } from "../../src/theme/ThemeProvider.tsx"
@@ -89,7 +90,12 @@ const Result = ({ result }: { readonly result: HowToSayResult }) => {
                       {word.word}
                     </Text>
                   )}
-                  {readingBeside(furigana, japanese ? "ja" : "en") && word.reading !== word.word ? (
+                  {readingBeside(furigana, canHover, {
+                    language: japanese ? "ja" : "en",
+                    word: word.word,
+                    reading: word.reading,
+                    inLink: word.entryId !== null
+                  }) ? (
                     <Text jp variant="caption" color="textMuted">
                       {word.reading}
                     </Text>
