@@ -23,10 +23,6 @@ const GLYPH_BOX = 1.448
 const EM_TOP = 0.444
 
 /**
- * Readings are half the size of the text under them, as ruby is set. Above a headword larger
- * than running text they grow a quarter as fast, so a 64pt word isn't read through 32pt kana.
- */
-/**
  * The text a tap is keeping readings up on in `hover` mode. One at a time, so a tap on another
  * text moves them there, and a second tap on the same text puts them away.
  */
@@ -43,6 +39,13 @@ const pin = (id: string | null) => {
   pinListeners.forEach((listener) => listener())
 }
 
+/** Latin letters, digits and spaces: narrower than the kana and kanji that widths are counted in. */
+const NARROW = /[\u0020-\u00ff]/
+
+/**
+ * Readings are half the size of the text under them, as ruby is set. Above a headword larger
+ * than running text they grow a quarter as fast, so a 64pt word isn't read through 32pt kana.
+ */
 const rubySizeFor = (size: number) => Math.max(9, Math.round(size <= 24 ? size * 0.5 : 12 + (size - 24) * 0.25))
 
 /**
@@ -174,26 +177,55 @@ export const Furigana = ({
    * How far a reading wider than its kanji reaches over what is beside it, so 承る isn't pulled
    * apart to fit うけたまわ: up to one reading character, over text with no reading of its own (JIS
    * X 4051 lets ruby overhang the kana next to it this far) or past the edge of the text, so the
-   * first kanji of a line stays on the margin. Widths are counted in whole characters, which kana
-   * and kanji are; a base with Latin in it is left alone.
+   * first kanji of a line stays on the margin. When the text `beyond` that has a reading too, as
+   * を has in 状況を承る, the two readings share the character between them and leave half a
+   * reading character clear, so they never run into one word. Widths are counted in whole
+   * characters, which kana and kanji are; a base with Latin in it is left alone, and nothing
+   * reaches over Latin or a space, which are narrower.
    */
-  const spill = (unit: RubyUnit, beside: RubyUnit | undefined) => {
+  const spill = (unit: RubyUnit, beside: RubyUnit | undefined, beyond: RubyUnit | undefined) => {
     if (!inFlow || unit.reading === null || (beside !== undefined && beside.reading !== null)) return 0
-    if (/[\u0020-\u00ff]/.test(unit.base)) return 0
+    if (NARROW.test(unit.base) || (beside !== undefined && NARROW.test(beside.base))) return 0
     const excess = rubySize * Array.from(unit.reading).length - size * Array.from(unit.base).length
-    return Math.max(0, Math.min(excess / 2, rubySize))
+    const shared = beside !== undefined && beyond !== undefined && beyond.reading !== null
+    const room = shared ? Math.max(0, (size - rubySize / 2) / 2) : rubySize
+    return Math.max(0, Math.min(excess / 2, room))
+  }
+  /**
+   * A reading, one kana at a time and spread over the width of its kanji (as `ruby-align:
+   * space-around` sets it), so a reading shorter than a run of kanji reaches across all of them
+   * instead of bunching over the middle: ひかいじごうい runs the length of 非開示合意. A reading as
+   * wide as its kanji or wider has no room to spread, and is centred on them.
+   */
+  /** The text before a unit and the text beyond that; closing punctuation counts as text of its own. */
+  const before = (index: number): [RubyUnit | undefined, RubyUnit | undefined] => {
+    const last = units[index - 1]
+    return last !== undefined && last.tail.length > 0
+      ? [{ ...last, base: last.tail, reading: null }, last]
+      : [last, units[index - 2]]
+  }
+  const after = (index: number): [RubyUnit | undefined, RubyUnit | undefined] => {
+    const unit = units[index]
+    return unit !== undefined && unit.tail.length > 0
+      ? [{ ...unit, base: unit.tail, reading: null }, units[index + 1]]
+      : [units[index + 1], units[index + 2]]
   }
   const readingText = (unit: RubyUnit, style: ViewStyle) => (
-    <Text
-      jp
-      weight="medium"
-      size={rubySize}
-      numberOfLines={1}
-      selectable={false}
-      style={[{ color: theme.color.textMuted, lineHeight: rubyLine }, style]}
-    >
-      {unit.reading ?? "​"}
-    </Text>
+    <View style={[{ flexDirection: "row", justifyContent: "space-around", minWidth: "100%" }, style]}>
+      {Array.from(unit.reading ?? "​").map((kana, index) => (
+        <Text
+          key={index}
+          jp
+          weight="medium"
+          size={rubySize}
+          numberOfLines={1}
+          selectable={false}
+          style={{ color: theme.color.textMuted, lineHeight: rubyLine }}
+        >
+          {kana}
+        </Text>
+      ))}
+    </View>
   )
 
   const style: ViewStyle = {
@@ -223,23 +255,17 @@ export const Furigana = ({
             <View
               style={{
                 alignItems: "center",
-                marginLeft: -spill(unit, units[index - 1]),
-                // Its own closing punctuation is the text beside it, when it has any.
-                marginRight: -spill(unit, unit.tail.length > 0 ? { ...unit, reading: null } : units[index + 1])
+                // Closing punctuation is the text beside a reading: the last unit's before it, its own after it.
+                marginLeft: -spill(unit, ...before(index)),
+                marginRight: -spill(unit, ...after(index))
               }}
             >
               {inFlow ? readingText(unit, { marginBottom: overhang - rubyLine }) : null}
               {floating && unit.reading !== null && hovered === word ? (
-                // Wide enough for the reading whatever the kanji's width, and centred on them.
+                // As wide as the kanji, with a reading wider than them reaching past both ends.
                 <View
                   pointerEvents="none"
-                  style={{
-                    position: "absolute",
-                    top: -overhang,
-                    left: -Math.ceil((rubySize * Array.from(unit.reading).length) / 2),
-                    right: -Math.ceil((rubySize * Array.from(unit.reading).length) / 2),
-                    alignItems: "center"
-                  }}
+                  style={{ position: "absolute", top: -overhang, left: 0, right: 0, alignItems: "center" }}
                 >
                   {readingText(unit, {})}
                 </View>
