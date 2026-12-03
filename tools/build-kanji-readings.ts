@@ -19,7 +19,8 @@ const hiragana = (text: string) => text.replace(/[ァ-ヶ]/g, (kana) => String.f
 const kanji = kanjidic as ReadonlyArray<Kanji>
 
 const lines = kanji
-  .filter((entry) => entry.grade !== undefined)
+  // The jinmeiyō list includes compatibility ideographs (U+FA4D for 祉), which normal text never holds.
+  .filter((entry) => entry.grade !== undefined && entry.literal.normalize("NFC") === entry.literal)
   .map((entry) => {
     // A kun reading marks where its okurigana start with a dot (`た.べる`); the hyphens mark affixes.
     const readings = [...(entry.readings?.ja_on ?? []), ...(entry.readings?.ja_kun ?? [])].map((reading) =>
