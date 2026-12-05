@@ -1,3 +1,5 @@
+import { KANJI_READINGS } from "./kanjiReadings.ts"
+
 /**
  * Furigana is written inline as `{base|reading}`, e.g. `{食|た}べる`.
  * The notation is unambiguous, survives JSON, and is easy for models to produce.
@@ -74,4 +76,115 @@ export const alignReading = (text: string, reading: string): Array<RubySegment> 
     offset += length
     return segment
   })
+}
+
+/** A kun reading's verb ending, and the one its stem takes before another word: 取る, 取り引き. */
+const STEM_ENDING: Readonly<Record<string, string>> = {
+  う: "い",
+  く: "き",
+  ぐ: "ぎ",
+  す: "し",
+  つ: "ち",
+  ぬ: "に",
+  ぶ: "び",
+  む: "み",
+  る: "り"
+}
+
+/**
+ * What a listed reading can be read as inside a word. An on reading, as it is. A kun reading with
+ * okurigana (`う.ける`), which a compound may write without them: its stem (う), the whole of it
+ * (うける), and the stems its verb joins another word with (うけ as 受付, うけり were it godan,
+ * as と.る is とり in 取引).
+ */
+const forms = (listed: string): Array<string> => {
+  const [stem = "", okurigana] = listed.split(".")
+  if (okurigana === undefined) return [stem]
+  const body = okurigana.slice(0, -1)
+  const joining = STEM_ENDING[okurigana.slice(-1)]
+  return [
+    stem,
+    stem + okurigana,
+    ...(joining === undefined ? [] : [stem + body + joining]),
+    ...(okurigana.endsWith("る") ? [stem + body] : [])
+  ]
+}
+
+let kanjiReadings: ReadonlyMap<string, ReadonlyArray<string>> | null = null
+
+/** The readings a kanji is listed with, each in every form a word can read it; none for a kanji not listed. */
+const readingsOf = (kanji: string): ReadonlyArray<string> => {
+  kanjiReadings ??= new Map(
+    KANJI_READINGS.trim()
+      .split("\n")
+      .map((line) => {
+        const [literal = ""] = Array.from(line)
+        return [literal, [...new Set(line.slice(literal.length).split(",").flatMap(forms))]]
+      })
+  )
+  return kanjiReadings.get(kanji) ?? []
+}
+
+/** か to が, は to ば and ぱ: how the first kana of a reading is voiced after another (rendaku). */
+const voiced = (kana: string): Array<string> => {
+  const code = kana.charCodeAt(0)
+  if (/^[かきくけこさしすせそたちつてと]/.test(kana)) return [String.fromCharCode(code + 1)]
+  if (/^[はひふへほ]/.test(kana)) return [String.fromCharCode(code + 1), String.fromCharCode(code + 2)]
+  return []
+}
+
+/** あ to な after ん (renjō): 反応 is はんのう. */
+const NASALISED: Readonly<Record<string, string>> = { あ: "な", い: "に", う: "ぬ", え: "ね", お: "の" }
+
+/**
+ * How a reading sounds where it stands in a word: as listed; after another reading, voiced
+ * (会社 is かいしゃ, 株式会社 かぶしきがいしゃ) or run on from its ん; before another, with its
+ * last つ, く, ち or き doubled into the next sound (学 is がく, 学校 がっこう).
+ */
+const sounds = (reading: string, first: boolean, last: boolean, afterN: boolean): Array<string> => {
+  const head = reading.slice(0, 1)
+  const rest = reading.slice(1)
+  const starts = [
+    reading,
+    ...(first ? [] : voiced(head).map((kana) => kana + rest)),
+    ...(afterN && NASALISED[head] !== undefined ? [NASALISED[head] + rest] : [])
+  ]
+  return last || reading.length < 2 || !/[つくちき]$/.test(reading)
+    ? starts
+    : [...starts, ...starts.map((start) => `${start.slice(0, -1)}っ`)]
+}
+
+/**
+ * The reading of a run of kanji, split into the reading of each: 毎朝 read まいあさ is まい and
+ * あさ, 学校 read がっこう is がっ and こう. Each kanji takes one of its listed readings (`々` those
+ * of the kanji it repeats), as it sounds in its place. Null when the reading can't be divided that
+ * way, as 今日 read きょう or 大人 read おとな can't (the word is read as a whole), when it could be
+ * divided more than one way, or when the run has anything in it but listed kanji.
+ */
+export const splitReading = (kanji: string, reading: string): Array<string> | null => {
+  const characters = Array.from(kanji)
+  const folded = fold(reading)
+  const found = new Map<string, ReadonlyArray<number>>()
+  const search = (index: number, offset: number, lengths: ReadonlyArray<number>): void => {
+    if (found.size > 1) return
+    const character = characters[index]
+    if (character === undefined) {
+      if (offset === folded.length) found.set(lengths.join(), lengths)
+      return
+    }
+    const listed = readingsOf(character === "々" ? (characters[index - 1] ?? "") : character)
+    const afterN = folded[offset - 1] === "ん"
+    const candidates = new Set(
+      listed.flatMap((each) => sounds(each, index === 0, index === characters.length - 1, afterN))
+    )
+    for (const candidate of candidates) {
+      if (folded.startsWith(candidate, offset))
+        search(index + 1, offset + candidate.length, [...lengths, candidate.length])
+    }
+  }
+  search(0, 0, [])
+  const [lengths] = found.values()
+  if (found.size !== 1 || lengths === undefined) return null
+  let offset = 0
+  return lengths.map((length) => reading.slice(offset, (offset += length)))
 }

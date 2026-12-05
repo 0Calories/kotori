@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { alignReading, furiganaToKana, furiganaToText, parseFurigana } from "../src/index.ts"
+import { alignReading, furiganaToKana, furiganaToText, parseFurigana, splitReading } from "../src/index.ts"
 
 describe("furigana", () => {
   const sentence = "{毎朝|まいあさ}パンを{食|た}べる。"
@@ -83,6 +83,44 @@ describe("furigana", () => {
       const segments = alignReading("取り引き", "とりひき")
       expect(segments.map((segment) => segment.text).join("")).toBe("取り引き")
       expect(segments.map((segment) => segment.reading ?? segment.text).join("")).toBe("とりひき")
+    })
+  })
+
+  describe("splitReading", () => {
+    it("gives each kanji of a run its own reading", () => {
+      expect(splitReading("毎朝", "まいあさ")).toEqual(["まい", "あさ"])
+      expect(splitReading("非開示合意", "ひかいじごうい")).toEqual(["ひ", "かい", "じ", "ごう", "い"])
+      expect(splitReading("東京都", "とうきょうと")).toEqual(["とう", "きょう", "と"])
+    })
+
+    it("hears a reading as it sounds in its place", () => {
+      expect(splitReading("学校", "がっこう")).toEqual(["がっ", "こう"])
+      expect(splitReading("株式会社", "かぶしきがいしゃ")).toEqual(["かぶ", "しき", "がい", "しゃ"])
+      expect(splitReading("発表", "はっぴょう")).toEqual(["はっ", "ぴょう"])
+      expect(splitReading("反応", "はんのう")).toEqual(["はん", "のう"])
+    })
+
+    it("reads a kun reading without the okurigana a compound leaves out", () => {
+      expect(splitReading("取引", "とりひき")).toEqual(["とり", "ひき"])
+      expect(splitReading("受付", "うけつけ")).toEqual(["うけ", "つけ"])
+      expect(splitReading("物語", "ものがたり")).toEqual(["もの", "がたり"])
+    })
+
+    it("reads the repeat mark as the kanji before it", () => {
+      expect(splitReading("時々", "ときどき")).toEqual(["とき", "どき"])
+      expect(splitReading("山々", "やまやま")).toEqual(["やま", "やま"])
+    })
+
+    it("keeps the reading as written", () => {
+      expect(splitReading("東京", "トウキョウ")).toEqual(["トウ", "キョウ"])
+    })
+
+    it("leaves alone a word that is read only as a whole, or holds more than listed kanji", () => {
+      expect(splitReading("今日", "きょう")).toBeNull()
+      expect(splitReading("大人", "おとな")).toBeNull()
+      expect(splitReading("一昨日", "おととい")).toBeNull()
+      expect(splitReading("珈琲", "コーヒー")).toBeNull()
+      expect(splitReading("A組", "えーぐみ")).toBeNull()
     })
   })
 })

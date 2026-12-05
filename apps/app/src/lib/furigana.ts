@@ -1,5 +1,5 @@
 import type { Language } from "@kotori/contracts"
-import { alignReading, parseFurigana } from "@kotori/language"
+import { alignReading, parseFurigana, splitReading } from "@kotori/language"
 
 /**
  * When readings show: above their kanji, only for the word under the pointer (or, by touch, for
@@ -72,6 +72,11 @@ export const readingPlacement = (
 export interface RubyUnit {
   readonly base: string
   readonly reading: string | null
+  /**
+   * The reading divided among a run of several kanji, one piece to each (毎朝 is まい and あさ),
+   * so each can sit over its own kanji. Null for anything else, or a word read only as a whole (今日).
+   */
+  readonly parts: ReadonlyArray<string> | null
   /** Closing punctuation that follows, kept with the unit so that it never starts a line. */
   readonly tail: string
   /** Where the unit starts in the plain text. */
@@ -109,7 +114,8 @@ export const rubyUnits = (text: string, { furigana, reading }: Readings): Array<
         if (piece.reading === null && last !== undefined && CLOSING.test(base)) {
           units[units.length - 1] = { ...last, tail: last.tail + base }
         } else {
-          units.push({ base, reading: piece.reading, tail: "", start, word: annotated ? word : null })
+          const parts = piece.reading !== null && Array.from(base).length > 1 ? splitReading(base, piece.reading) : null
+          units.push({ base, reading: piece.reading, parts, tail: "", start, word: annotated ? word : null })
         }
         start += base.length
       }
@@ -120,3 +126,39 @@ export const rubyUnits = (text: string, { furigana, reading }: Readings): Array<
 
 /** The text the units spell out. */
 export const unitsText = (units: ReadonlyArray<RubyUnit>) => units.map((unit) => unit.base + unit.tail).join("")
+
+/**
+ * Where each piece of a reading is set over a run of kanji: the left edge of each, measured from
+ * the left edge of the run. Each piece is centred on its own kanji when it fits there (まい over
+ * 毎, あさ over 朝). One wider than its kanji takes room from the pieces beside it, which move
+ * over no further than they must and keep their order, all within the run (とう, きょう and と
+ * over 東京都 close up into とうきょうと). Null when the run is too narrow for the whole reading,
+ * which is then set as one piece over all of it.
+ *
+ * `widths` are the pieces' widths and `centres` the centres of their kanji; `run` is the width of the run.
+ */
+export const placeReadings = (
+  widths: ReadonlyArray<number>,
+  centres: ReadonlyArray<number>,
+  run: number
+): Array<number> | null => {
+  const slack = run - widths.reduce((sum, width) => sum + width, 0)
+  if (slack < -0.01) return null
+  // A piece's edge less the widths before it: these may not decrease, and are best near their targets.
+  const before = widths.map((_, index) => widths.slice(0, index).reduce((sum, width) => sum + width, 0))
+  // Pieces that would overlap are pooled and moved together, to the mean of where each wanted to be.
+  const pools: Array<{ sum: number; count: number }> = []
+  widths.forEach((width, index) => {
+    pools.push({ sum: (centres[index] ?? 0) - width / 2 - (before[index] ?? 0), count: 1 })
+    for (;;) {
+      const last = pools.at(-1)
+      const previous = pools.at(-2)
+      if (last === undefined || previous === undefined || previous.sum / previous.count <= last.sum / last.count) break
+      pools.splice(-2, 2, { sum: previous.sum + last.sum, count: previous.count + last.count })
+    }
+  })
+  const shifts = pools.flatMap((pool) =>
+    Array.from({ length: pool.count }, () => Math.min(Math.max(pool.sum / pool.count, 0), Math.max(slack, 0)))
+  )
+  return shifts.map((shift, index) => shift + (before[index] ?? 0))
+}

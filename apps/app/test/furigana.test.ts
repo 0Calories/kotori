@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { furiganaMode, readingBeside, readingPlacement, rubyUnits, unitsText } from "../src/lib/furigana.ts"
+import {
+  furiganaMode,
+  placeReadings,
+  readingBeside,
+  readingPlacement,
+  rubyUnits,
+  unitsText
+} from "../src/lib/furigana.ts"
 
 /** Units as the notation would write them, with `/` between units. */
 const set = (units: ReturnType<typeof rubyUnits>) =>
@@ -91,5 +98,35 @@ describe("rubyUnits", () => {
     expect(set(rubyUnits("何か食べる", {}))).toBe("何/か/食/べ/る")
     expect(set(rubyUnits("たべる", { reading: "たべる" }))).toBe("た/べ/る")
     expect(rubyUnits("何か", { furigana: null, reading: "" }).every((unit) => unit.word === null)).toBe(true)
+  })
+})
+
+describe("rubyUnits parts", () => {
+  it("divides the reading of a run of kanji among them", () => {
+    const [unit] = rubyUnits("毎朝", { reading: "まいあさ" })
+    expect(unit?.parts).toEqual(["まい", "あさ"])
+  })
+
+  it("has no parts for one kanji, kana, or a word read only as a whole", () => {
+    expect(rubyUnits("食べる", { reading: "たべる" }).map((unit) => unit.parts)).toEqual([null, null, null])
+    expect(rubyUnits("今日", { reading: "きょう" }).map((unit) => unit.parts)).toEqual([null])
+  })
+})
+
+describe("placeReadings", () => {
+  // Kanji 20 wide, so centred at 10, 30 and 50; kana 10 wide.
+  it("centres each piece on its own kanji when it fits", () => {
+    expect(placeReadings([20, 20], [10, 30], 40)).toEqual([0, 20])
+    expect(placeReadings([10, 20, 10], [10, 30, 50], 60)).toEqual([5, 20, 45])
+  })
+
+  it("moves the pieces beside a wide one no further than they must", () => {
+    expect(placeReadings([10, 30, 10], [10, 30, 50], 60)).toEqual([5, 15, 45])
+    expect(placeReadings([20, 30, 10], [10, 30, 50], 60)).toEqual([0, 20, 50])
+    expect(placeReadings([10, 10, 30], [10, 30, 50], 60)).toEqual([5, 20, 30])
+  })
+
+  it("gives up when the run is too narrow for the reading", () => {
+    expect(placeReadings([30, 30], [10, 30], 40)).toBeNull()
   })
 })
