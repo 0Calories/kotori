@@ -44,6 +44,7 @@ catalog:
   vercel: ^65.16.0
   "@sentry/react-native": ~8.35.0
   "@sentry/effect": ^11.12.0
+  kanjidic2-json: 0.1.0
 
 allowBuilds:
   "@resvg/resvg-js": true

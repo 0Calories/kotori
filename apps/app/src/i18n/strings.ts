@@ -493,13 +493,21 @@ const en = {
     learning: "I'm learning",
     japanese: "Japanese",
     english: "English",
-    furigana: "Show furigana",
+    furigana: "Furigana",
+    furiganaMode: { always: "Always", hover: "On hover", off: "Off" },
+    furiganaHint: {
+      always: "Readings show above the kanji.",
+      hover: "Readings stay hidden until you point at a word. Click a sentence to keep its readings showing.",
+      off: "No readings above the kanji. A word's reading is written beside it."
+    },
+    /** The hover mode where there is no pointer to hover with. */
+    furiganaTap: { label: "On tap", hint: "Readings stay hidden until you tap the text." },
     theme: "Theme",
     sora: "Sora",
     wakatake: "Wakatake",
     about: "About",
     aboutBody:
-      "Dictionary data from JMDict by the Electronic Dictionary Research and Development Group (CC BY-SA 4.0), with example sentences from the Tatoeba Project (CC BY 2.0 FR). English words from English and Japanese Wiktionary via Wiktextract (CC BY-SA 4.0) and JMDict (CC BY-SA 4.0); how often they're used from OpenSubtitles via FrequencyWords (CC BY-SA 4.0). Formality readings by TypeSafe's Jev. Ask Kotori, cautions, and example sentences by Claude. Voices by ElevenLabs.",
+      "Dictionary data from JMDict, and kanji readings from KANJIDIC, by the Electronic Dictionary Research and Development Group (CC BY-SA 4.0), with example sentences from the Tatoeba Project (CC BY 2.0 FR). English words from English and Japanese Wiktionary via Wiktextract (CC BY-SA 4.0) and JMDict (CC BY-SA 4.0); how often they're used from OpenSubtitles via FrequencyWords (CC BY-SA 4.0). Formality readings by TypeSafe's Jev. Ask Kotori, cautions, and example sentences by Claude. Voices by ElevenLabs.",
     account: "Account",
     signOut: "Sign out",
     server: "Server",
@@ -1049,13 +1057,20 @@ const ja: Strings = {
     learning: "勉強している言語",
     japanese: "日本語",
     english: "英語",
-    furigana: "ふりがなを表示",
+    furigana: "ふりがな",
+    furiganaMode: { always: "常に表示", hover: "ホバーで表示", off: "オフ" },
+    furiganaHint: {
+      always: "漢字の上に読みを表示します。",
+      hover: "単語にカーソルを合わせると読みを表示します。文をクリックすると、その文の読みを表示したままにします。",
+      off: "漢字の上に読みを表示しません。単語の読みは横に表示します。"
+    },
+    furiganaTap: { label: "タップで表示", hint: "文字をタップすると読みを表示します。" },
     theme: "テーマ",
     sora: "空",
     wakatake: "若竹",
     about: "このアプリについて",
     aboutBody:
-      "辞書データ：JMDict（Electronic Dictionary Research and Development Group、CC BY-SA 4.0）。例文：Tatoeba プロジェクト（CC BY 2.0 FR）。英単語：ウィクショナリー英語版・日本語版（Wiktextract経由、CC BY-SA 4.0）、JMDict（CC BY-SA 4.0）。使用頻度：OpenSubtitles（FrequencyWords、CC BY-SA 4.0）。丁寧さの判定：TypeSafe Jev。ことりに聞く・注意点・例文：Claude。音声：ElevenLabs。",
+      "辞書データ：JMDict、漢字の読み：KANJIDIC（いずれも Electronic Dictionary Research and Development Group、CC BY-SA 4.0）。例文：Tatoeba プロジェクト（CC BY 2.0 FR）。英単語：ウィクショナリー英語版・日本語版（Wiktextract経由、CC BY-SA 4.0）、JMDict（CC BY-SA 4.0）。使用頻度：OpenSubtitles（FrequencyWords、CC BY-SA 4.0）。丁寧さの判定：TypeSafe Jev。ことりに聞く・注意点・例文：Claude。音声：ElevenLabs。",
     account: "アカウント",
     signOut: "ログアウト",
     server: "サーバー",
