@@ -131,7 +131,7 @@ const documents: Record<Language, Record<LegalKind, LegalDocument>> = {
           id: "licenses",
           title: "Dictionaries and Intellectual Property",
           paragraphs: [
-            "Japanese dictionary entries come from JMDict by the Electronic Dictionary Research and Development Group (CC BY-SA 4.0). English entries are adapted from English and Japanese Wiktionary via Wiktextract (CC BY-SA 4.0) and JMDict (CC BY-SA 4.0), and word frequency data comes from OpenSubtitles via FrequencyWords (CC BY-SA 4.0). Those works remain licensed under CC BY-SA 4.0; Kotori's software, interface design, and shima-enaga mascot belong to Kotori."
+            "Japanese dictionary entries come from JMDict, and kanji readings from KANJIDIC, by the Electronic Dictionary Research and Development Group (CC BY-SA 4.0). English entries are adapted from English and Japanese Wiktionary via Wiktextract (CC BY-SA 4.0) and JMDict (CC BY-SA 4.0), and word frequency data comes from OpenSubtitles via FrequencyWords (CC BY-SA 4.0). Those works remain licensed under CC BY-SA 4.0; Kotori's software, interface design, and shima-enaga mascot belong to Kotori."
           ]
         },
         {
@@ -243,7 +243,7 @@ const documents: Record<Language, Record<LegalKind, LegalDocument>> = {
           id: "licenses",
           title: "辞書データの出典と権利",
           paragraphs: [
-            "日本語辞書データは Electronic Dictionary Research and Development Group の JMDict（CC BY-SA 4.0）に基づいています。英単語データはウィクショナリー英語版・日本語版（Wiktextract 経由、CC BY-SA 4.0）および JMDict（CC BY-SA 4.0）、使用頻度データは OpenSubtitles / FrequencyWords（CC BY-SA 4.0）に基づいています。各辞書データはそれぞれのライセンスに従い、ことりのソフトウェア、インターフェース、シマエナガのマスコットに関する権利はことりに帰属します。"
+            "日本語辞書データは Electronic Dictionary Research and Development Group の JMDict（CC BY-SA 4.0）に、漢字の読みは同グループの KANJIDIC（CC BY-SA 4.0）に基づいています。英単語データはウィクショナリー英語版・日本語版（Wiktextract 経由、CC BY-SA 4.0）および JMDict（CC BY-SA 4.0）、使用頻度データは OpenSubtitles / FrequencyWords（CC BY-SA 4.0）に基づいています。各辞書データはそれぞれのライセンスに従い、ことりのソフトウェア、インターフェース、シマエナガのマスコットに関する権利はことりに帰属します。"
           ]
         },
         {

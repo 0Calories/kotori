@@ -1,6 +1,6 @@
 import { useId, useState, useSyncExternalStore } from "react"
 import { type AccessibilityRole, Pressable, View, type ViewStyle } from "react-native"
-import { readingPlacement, type RubyUnit, rubyUnits, unitsText } from "../lib/furigana.ts"
+import { placeReadings, readingPlacement, type RubyUnit, rubyUnits, unitsText } from "../lib/furigana.ts"
 import { canHover } from "../lib/pointer.ts"
 import { useFuriganaMode } from "../session/preferences.ts"
 import { useTheme } from "../theme/ThemeProvider.tsx"
@@ -23,10 +23,6 @@ const GLYPH_BOX = 1.448
 const EM_TOP = 0.444
 
 /**
- * Readings are half the size of the text under them, as ruby is set. Above a headword larger
- * than running text they grow a quarter as fast, so a 64pt word isn't read through 32pt kana.
- */
-/**
  * The text a tap is keeping readings up on in `hover` mode. One at a time, so a tap on another
  * text moves them there, and a second tap on the same text puts them away.
  */
@@ -43,12 +39,21 @@ const pin = (id: string | null) => {
   pinListeners.forEach((listener) => listener())
 }
 
+/** Latin letters, digits and spaces: narrower than the kana and kanji that widths are counted in. */
+const NARROW = /[\u0020-\u00ff]/
+
+/**
+ * Readings are half the size of the text under them, as ruby is set. Above a headword larger
+ * than running text they grow a quarter as fast, so a 64pt word isn't read through 32pt kana.
+ */
 const rubySizeFor = (size: number) => Math.max(9, Math.round(size <= 24 ? size * 0.5 : 12 + (size - 24) * 0.25))
 
 /**
  * Japanese text with readings above its kanji: the one way the app sets furigana, for a
  * sentence (`furigana`, inline as `{漢字|かんじ}`) and for a single word (`reading`). A reading
  * sits on kanji alone, never on the kana beside them, however it was annotated (see `rubyUnits`).
+ * In a run of several kanji each takes its own part of the reading, まい over 毎 and あさ over 朝,
+ * where the reading divides that way (see `placeReadings`).
  *
  * The learner's furigana setting decides when readings show. `always`: above the kanji. `hover`:
  * only above the word under the pointer, and a tap or click on the text keeps all of them up
@@ -174,16 +179,34 @@ export const Furigana = ({
    * How far a reading wider than its kanji reaches over what is beside it, so 承る isn't pulled
    * apart to fit うけたまわ: up to one reading character, over text with no reading of its own (JIS
    * X 4051 lets ruby overhang the kana next to it this far) or past the edge of the text, so the
-   * first kanji of a line stays on the margin. Widths are counted in whole characters, which kana
-   * and kanji are; a base with Latin in it is left alone.
+   * first kanji of a line stays on the margin. When the text `beyond` that has a reading too, as
+   * を has in 状況を承る, the two readings share the character between them and leave half a
+   * reading character clear, so they never run into one word. Widths are counted in whole
+   * characters, which kana and kanji are; a base with Latin in it is left alone, and nothing
+   * reaches over Latin or a space, which are narrower.
    */
-  const spill = (unit: RubyUnit, beside: RubyUnit | undefined) => {
+  const spill = (unit: RubyUnit, beside: RubyUnit | undefined, beyond: RubyUnit | undefined) => {
     if (!inFlow || unit.reading === null || (beside !== undefined && beside.reading !== null)) return 0
-    if (/[\u0020-\u00ff]/.test(unit.base)) return 0
+    if (NARROW.test(unit.base) || (beside !== undefined && NARROW.test(beside.base))) return 0
     const excess = rubySize * Array.from(unit.reading).length - size * Array.from(unit.base).length
-    return Math.max(0, Math.min(excess / 2, rubySize))
+    const shared = beside !== undefined && beyond !== undefined && beyond.reading !== null
+    const room = shared ? Math.max(0, (size - rubySize / 2) / 2) : rubySize
+    return Math.max(0, Math.min(excess / 2, room))
   }
-  const readingText = (unit: RubyUnit, style: ViewStyle) => (
+  /** The text before a unit and the text beyond that; closing punctuation counts as text of its own. */
+  const before = (index: number): [RubyUnit | undefined, RubyUnit | undefined] => {
+    const last = units[index - 1]
+    return last !== undefined && last.tail.length > 0
+      ? [{ ...last, base: last.tail, reading: null }, last]
+      : [last, units[index - 2]]
+  }
+  const after = (index: number): [RubyUnit | undefined, RubyUnit | undefined] => {
+    const unit = units[index]
+    return unit !== undefined && unit.tail.length > 0
+      ? [{ ...unit, base: unit.tail, reading: null }, units[index + 1]]
+      : [units[index + 1], units[index + 2]]
+  }
+  const kana = (text: string, style: ViewStyle) => (
     <Text
       jp
       weight="medium"
@@ -192,9 +215,44 @@ export const Furigana = ({
       selectable={false}
       style={[{ color: theme.color.textMuted, lineHeight: rubyLine }, style]}
     >
-      {unit.reading ?? "​"}
+      {text}
     </Text>
   )
+  /**
+   * A reading over its kanji. Over a run of several kanji whose reading divides among them, each
+   * piece is set over its own kanji: まい over 毎 and あさ over 朝, never まいあさ over the middle
+   * of 毎朝 (see `placeReadings`). Any other reading is one piece, centred.
+   */
+  const readingText = (unit: RubyUnit, style: ViewStyle) => {
+    const parts = unit.parts
+    const widths = parts?.map((part) => rubySize * Array.from(part).length) ?? []
+    // Each kanji is as wide as the text is tall, with the tracking after it.
+    const pitch = size + (tracking ?? 0)
+    const run = widths.length * pitch
+    const edges =
+      parts === null
+        ? null
+        : placeReadings(
+            widths,
+            widths.map((_, index) => index * pitch + size / 2),
+            run
+          )
+    if (parts === null || edges === null) return kana(unit.reading ?? "​", style)
+    return (
+      <View style={[{ flexDirection: "row", width: run }, style]}>
+        {parts.map((part, index) => (
+          <View
+            key={index}
+            style={{
+              marginLeft: (edges[index] ?? 0) - (index === 0 ? 0 : (edges[index - 1] ?? 0) + (widths[index - 1] ?? 0))
+            }}
+          >
+            {kana(part, {})}
+          </View>
+        ))}
+      </View>
+    )
+  }
 
   const style: ViewStyle = {
     flexDirection: "row",
@@ -223,9 +281,9 @@ export const Furigana = ({
             <View
               style={{
                 alignItems: "center",
-                marginLeft: -spill(unit, units[index - 1]),
-                // Its own closing punctuation is the text beside it, when it has any.
-                marginRight: -spill(unit, unit.tail.length > 0 ? { ...unit, reading: null } : units[index + 1])
+                // Closing punctuation is the text beside a reading: the last unit's before it, its own after it.
+                marginLeft: -spill(unit, ...before(index)),
+                marginRight: -spill(unit, ...after(index))
               }}
             >
               {inFlow ? readingText(unit, { marginBottom: overhang - rubyLine }) : null}
