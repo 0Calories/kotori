@@ -43,7 +43,8 @@ interval = '15s'
 timeout = '5s'
 grace_period = '30s'
 method = 'GET'
-path = '/health'
+# Not `/health`: that queries Postgres, and a query every 15s keeps the Neon compute from ever suspending.
+path = '/livez'
 
 [[restart]]
 policy = 'on-failure'

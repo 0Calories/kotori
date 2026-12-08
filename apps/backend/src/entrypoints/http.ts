@@ -8,6 +8,7 @@ import { AudioRoute } from "../http/audio.ts"
 import { AuthorizationLive } from "../http/Authorization.ts"
 import { CorsLive } from "../http/cors.ts"
 import { AllHandlers } from "../http/handlers.ts"
+import { LivenessRoute } from "../http/liveness.ts"
 import { AuthRoute } from "../http/neon-auth.ts"
 import { OAuthReturnRoute } from "../http/oauth-return.ts"
 import { WebhooksRoute } from "../http/webhooks.ts"
@@ -26,6 +27,7 @@ const Routes = Layer.mergeAll(
   ApiRoutes,
   AudioRoute,
   AuthRoute,
+  LivenessRoute,
   OAuthReturnRoute,
   WebhooksRoute,
   HttpApiScalar.layer(KotoriApi, { path: "/docs" }),
