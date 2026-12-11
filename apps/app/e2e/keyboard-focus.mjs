@@ -54,11 +54,11 @@ const openSignUp = async (page) => {
 const typeEmail = async (page) => {
   const email = emailInput(page)
   await email.click()
-  await email.pressSequentially("ash@example.com", { delay: 20 })
+  await email.pressSequentially("learner@example.com", { delay: 20 })
   const focused = await email.evaluate((node) => document.activeElement === node)
   const value = await email.inputValue()
   if (!focused) fail(`email lost focus while typing (value ${JSON.stringify(value)})`)
-  if (value !== "ash@example.com") fail(`email value is ${JSON.stringify(value)}`)
+  if (value !== "learner@example.com") fail(`email value is ${JSON.stringify(value)}`)
 }
 
 /** Make the form taller than the scroller so a scroll event can fire at any viewport. */
