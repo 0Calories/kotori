@@ -16,6 +16,7 @@ import { AllHandlers } from "../src/http/handlers.ts"
 import { Auth, TestAuth } from "../src/integrations/auth/Auth.ts"
 import { MailerMemory } from "../src/integrations/email/Mailer.ts"
 import { AudioStore } from "../src/features/audio/AudioStore.ts"
+import { saveAudio } from "../src/features/audio/queries.ts"
 import { makeApp } from "../src/runtime/HttpLayers.ts"
 import { DatabaseMemory } from "../src/testing/DatabaseMemory.ts"
 
@@ -302,6 +303,20 @@ layer(TestLayer)("Kotori API", (it) => {
       assert.strictEqual(note.entry.id, eat.id)
       assert.strictEqual(note.entry.headword, "食べる")
       assert.deepStrictEqual(note.senses, [{ glosses: ["to eat"] }])
+      // A saved word carries its headword clip once it is voiced, so the notebook can play it.
+      assert.strictEqual(note.entry.audioUrl, null)
+      yield* saveAudio(db, {
+        key: "taberu",
+        text: "たべる",
+        language: "ja",
+        voiceId: "voice",
+        voice: null,
+        modelId: "model",
+        characters: 3,
+        bytes: 1,
+        createdAt: new Date(0)
+      })
+      assert.strictEqual((yield* api.notebook.notes())[0]?.entry.audioUrl, "/audio/taberu.mp3")
 
       // Saving the same entry again is idempotent.
       const again = yield* api.notebook.addNote({ payload: { entryId: eat.id } })

@@ -3,7 +3,8 @@ import { Clock, Context, Effect, Layer, Match, Option } from "effect"
 import { randomUUID } from "node:crypto"
 import { Database } from "../../db/Database.ts"
 import { type Learner, scopedToUser } from "../../db/scopedToUser.ts"
-import { getEntryDocuments } from "../dictionary/index.ts"
+import { formClips } from "../audio/index.ts"
+import { audioUrl, getEntryDocuments } from "../dictionary/index.ts"
 import { allNotes, deleteNote, insertNote, noteByEntry, type NoteDeletion, type NoteRow } from "./queries.ts"
 
 export class Notebook extends Context.Service<
@@ -24,9 +25,19 @@ export class Notebook extends Context.Service<
         const ids = [...new Set(rows.map((row) => row.entryId))]
         const docs = yield* getEntryDocuments(db, ids)
         const byId = new Map(docs.map((doc) => [doc.id, doc]))
+        const clips = yield* formClips(
+          db,
+          docs.map((doc) => ({
+            id: doc.id,
+            language: doc.language,
+            headword: doc.base.headword,
+            reading: doc.base.reading
+          }))
+        )
         return rows.flatMap((row): Array<Note> => {
           const doc = byId.get(row.entryId)
           if (doc === undefined) return []
+          const firstClip = clips.get(doc.id)?.[0]
           return [
             {
               id: row.id,
@@ -37,7 +48,8 @@ export class Notebook extends Context.Service<
                 source: doc.source,
                 reviewState: doc.reviewState,
                 headword: doc.base.headword,
-                reading: doc.base.reading
+                reading: doc.base.reading,
+                audioUrl: firstClip === undefined ? null : audioUrl(firstClip.key)
               },
               senses: doc.base.senses.map((sense) => ({
                 glosses: sense.glosses.map((g) => g.text)

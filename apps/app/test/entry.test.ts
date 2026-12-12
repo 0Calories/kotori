@@ -16,6 +16,7 @@ import { assert, describe, it } from "vitest"
 import { strings } from "../src/i18n/strings.ts"
 import {
   contributors,
+  entrySpeech,
   frequencyChip,
   hasKotoriMarks,
   heroItems,
@@ -334,5 +335,22 @@ describe("similar words", () => {
       words.map((word) => word.entryId),
       ["jmdict:5", "jmdict:6", "jmdict:7"]
     )
+  })
+})
+
+describe("speech for a word with no stored clip", () => {
+  it("voices a Japanese word from its kana, and anything else from its spelling", () => {
+    assert.deepStrictEqual(entrySpeech({ language: "ja", headword: "食べる", reading: "たべる" }), {
+      text: "たべる",
+      language: "ja"
+    })
+    assert.deepStrictEqual(entrySpeech({ language: "ja", headword: "カメラ", reading: "" }), {
+      text: "カメラ",
+      language: "ja"
+    })
+    assert.deepStrictEqual(entrySpeech({ language: "en", headword: "eat", reading: "/iːt/" }), {
+      text: "eat",
+      language: "en"
+    })
   })
 })

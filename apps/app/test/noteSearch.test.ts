@@ -17,7 +17,8 @@ const note = (
     source: language === "ja" ? "jmdict" : "enwiktionary",
     reviewState: "approved",
     headword,
-    reading
+    reading,
+    audioUrl: null
   },
   senses: [{ glosses: [...glosses] }]
 })

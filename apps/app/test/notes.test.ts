@@ -13,7 +13,8 @@ const makeNote = (overrides: Partial<Note> = {}): Note => ({
     source: "jmdict",
     reviewState: "approved",
     headword: "食べる",
-    reading: "たべる"
+    reading: "たべる",
+    audioUrl: null
   },
   senses: [{ glosses: ["to eat", "to dine", "to consume"] }, { glosses: ["to live on"] }],
   ...overrides
@@ -38,7 +39,8 @@ describe("notes helpers", () => {
             source: "enwiktionary",
             reviewState: "approved",
             headword: "eat",
-            reading: "/iːt/"
+            reading: "/iːt/",
+            audioUrl: null
           },
           senses: [{ glosses: ["食べる", "食事をする", "口にする"] }, { glosses: ["悩ます"] }]
         })
