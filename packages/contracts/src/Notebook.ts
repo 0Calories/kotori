@@ -8,9 +8,11 @@ export { NoteId }
 
 const NoteRow = createSelectSchema(notes, { id: NoteId, userId: UserId, entryId: EntryId })
 
-export const NoteEntry = Schema.Struct(
-  Struct.pick(Entry.fields, ["id", "language", "source", "reviewState", "headword", "reading"])
-)
+export const NoteEntry = Schema.Struct({
+  ...Struct.pick(Entry.fields, ["id", "language", "source", "reviewState", "headword", "reading"]),
+  /** The first headword clip, so a saved word can be heard from the notebook; null until voiced. */
+  audioUrl: Schema.NullOr(Schema.String)
+})
 export type NoteEntry = typeof NoteEntry.Type
 
 export const NoteSense = Schema.Struct({

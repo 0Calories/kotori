@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { RefreshControl, View } from "react-native"
 import Animated, { FadeOut, LinearTransition } from "react-native-reanimated"
 import { useNotes, useRemoveNote } from "../../src/api/queries.ts"
+import { AudioButton } from "../../src/components/AudioButton.tsx"
 import { IconButton } from "../../src/components/Button.tsx"
 import { Card } from "../../src/components/Card.tsx"
 import { Chip } from "../../src/components/Chip.tsx"
@@ -16,7 +17,7 @@ import { SearchField } from "../../src/components/SearchField.tsx"
 import { SkeletonGroup, SkeletonRows } from "../../src/components/Skeleton.tsx"
 import { ErrorState, MascotMessage } from "../../src/components/States.tsx"
 import { Text } from "../../src/components/Text.tsx"
-import { reviewStateChip } from "../../src/lib/entry.ts"
+import { entrySpeech, reviewStateChip } from "../../src/lib/entry.ts"
 import { searchNotes } from "../../src/lib/noteSearch.ts"
 import { noteErrorText, noteGlosses } from "../../src/lib/notes.ts"
 import { useSession } from "../../src/session/SessionProvider.tsx"
@@ -40,7 +41,7 @@ const NoteRow = ({ note, onError }: { readonly note: Note; readonly onError: (me
 
   return (
     <Animated.View exiting={FadeOut.duration(180)} layout={LinearTransition.duration(200)}>
-      <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <PressableScale
           scaleTo={0.985}
           accessibilityRole="link"
@@ -66,6 +67,7 @@ const NoteRow = ({ note, onError }: { readonly note: Note; readonly onError: (me
             </View>
           )}
         </PressableScale>
+        <AudioButton url={entry.audioUrl} speak={entrySpeech(entry)} size={40} />
         <IconButton
           icon="delete"
           label={t.notebook.remove}

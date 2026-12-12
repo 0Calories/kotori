@@ -3,6 +3,7 @@ import type {
   Entry,
   EntryCaution,
   Label,
+  Language,
   LabelCode,
   LabelSeverity,
   Sense,
@@ -223,3 +224,16 @@ export const CAUTION_ICON: Record<CautionKind, IconName> = {
   collocation: "link",
   tone: "monitoring"
 }
+
+/**
+ * What to voice on demand for a word with no stored clip: the kana for a Japanese word, whose
+ * kanji can be read more than one way, and the spelling otherwise.
+ */
+export const entrySpeech = (entry: {
+  readonly language: Language
+  readonly headword: string
+  readonly reading: string
+}): { readonly text: string; readonly language: Language } => ({
+  text: entry.language === "ja" && entry.reading.length > 0 ? entry.reading : entry.headword,
+  language: entry.language
+})

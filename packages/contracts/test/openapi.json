@@ -2961,6 +2961,16 @@
                           },
                           "reading": {
                             "type": "string"
+                          },
+                          "audioUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -2969,7 +2979,8 @@
                           "source",
                           "reviewState",
                           "headword",
-                          "reading"
+                          "reading",
+                          "audioUrl"
                         ],
                         "additionalProperties": false
                       },
@@ -3094,6 +3105,16 @@
                         },
                         "reading": {
                           "type": "string"
+                        },
+                        "audioUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -3102,7 +3123,8 @@
                         "source",
                         "reviewState",
                         "headword",
-                        "reading"
+                        "reading",
+                        "audioUrl"
                       ],
                       "additionalProperties": false
                     },

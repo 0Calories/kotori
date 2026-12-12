@@ -1,7 +1,7 @@
 import type { EntrySummary } from "@kotori/contracts"
 import { Pressable, View } from "react-native"
 import { posLabel } from "../i18n/strings.ts"
-import { labelItems, resultLabels, reviewStateChip } from "../lib/entry.ts"
+import { entrySpeech, labelItems, resultLabels, reviewStateChip } from "../lib/entry.ts"
 import { readingBeside } from "../lib/furigana.ts"
 import { canHover } from "../lib/pointer.ts"
 import { useFuriganaMode } from "../session/preferences.ts"
@@ -34,11 +34,6 @@ export const ResultRow = ({
   const pos = posLabel(t, entry.partOfSpeech)
   const labels = labelItems(t, resultLabels(entry.labels))
   const reviewChip = reviewStateChip(t, entry)
-  // A stored clip when there is one; otherwise voiced on demand, from the kana for a Japanese word.
-  const speak = {
-    text: entry.language === "ja" && entry.reading.length > 0 ? entry.reading : entry.headword,
-    language: entry.language
-  }
   return (
     <View
       style={{
@@ -100,7 +95,7 @@ export const ResultRow = ({
           ) : null}
         </View>
       </PressableScale>
-      <AudioButton url={entry.audioUrl} speak={speak} size={38} />
+      <AudioButton url={entry.audioUrl} speak={entrySpeech(entry)} size={38} />
       {/* Part of the link to the eye, so it opens the entry too, but not a second stop for screen readers. */}
       <Pressable onPress={onPress} accessible={false} focusable={false} hitSlop={8} style={{ paddingVertical: 14 }}>
         <Icon name="chevron_right" size={22} color={theme.color.textMuted} />
