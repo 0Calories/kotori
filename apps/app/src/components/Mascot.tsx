@@ -278,6 +278,9 @@ const useStill = () => {
   return reduceMotion || still
 }
 
+/** Set by `Mascot` when Kotori is to appear already `settled` in its mood. */
+const SettledContext = createContext(false)
+
 /**
  * Plays `mood`'s entrance and loop, and its idle clip now and then; with
  * reduced motion, holds the mood's pose and plays no idle. A view starts on the
@@ -289,8 +292,9 @@ const useStill = () => {
  */
 const useMotion = (mood: Mood, leaving: Leaving | null = null): Motion => {
   const reduceMotion = useStill()
+  const settled = useContext(SettledContext)
   const enter = entrances[mood] ?? null
-  const entrance = useChannel(enter, reduceMotion && enter !== null ? clips[enter].duration : 0)
+  const entrance = useChannel(enter, (reduceMotion || settled) && enter !== null ? clips[enter].duration : 0)
   const loop = useChannel(null, 0)
   const idle = useChannel(null, 0)
   const motion = useMemo(() => ({ entrance, loop, idle }), [entrance, loop, idle])
@@ -305,9 +309,11 @@ const useMotion = (mood: Mood, leaving: Leaving | null = null): Motion => {
       scheduleOnUI(carryOn, motion, enter, after)
       return
     }
-    play(entrance, enter, !reduceMotion)
-    repeat(loop, after, enter === null ? 0 : clips[enter].duration)
-  }, [motion, entrance, loop, mood, enter, reduceMotion])
+    // Settled, the mood a view appears in skips its entrance and loops at once.
+    const entering = !reduceMotion && !(settled && from === null)
+    play(entrance, enter, entering)
+    repeat(loop, after, enter === null || !entering ? 0 : clips[enter].duration)
+  }, [motion, entrance, loop, mood, enter, reduceMotion, settled])
 
   const leavingClip = leaving?.clip ?? null
   const leavingDone = leaving?.done ?? null
@@ -1069,6 +1075,8 @@ const useShown = (mood: Mood, facing: Facing, still: boolean) => {
  *
  * `still` holds every mood's pose as reduced motion does, for a place where
  * movement would distract, such as the search field while a search runs.
+ * `settled` skips the entrance of the mood Kotori appears in, for a place that
+ * takes over from a drawing of that mood, such as the start-up screen.
  *
  * Every moving part is a layer placed with plain view transforms, so a clip
  * plays the same way on iOS, Android and the web.
@@ -1077,30 +1085,34 @@ export const Mascot = ({
   size = 120,
   mood = "neutral",
   facing = "left",
-  still = false
+  still = false,
+  settled = false
 }: {
   readonly size?: number
   readonly mood?: Mood
   readonly facing?: Facing
   readonly still?: boolean
+  readonly settled?: boolean
 }) => {
   const reduceMotion = useReducedMotion()
   const shown = useShown(mood, facing, still || reduceMotion)
   return (
     <StillContext value={still}>
-      <View
-        style={{ width: size, height: size }}
-        accessibilityRole="image"
-        accessibilityLabel="Kotori the long-tailed tit"
-      >
-        {shown.mood === "reading" || shown.mood === "writing" ? (
-          <Book size={size} mood={shown.mood} leaving={shown.leaving} />
-        ) : shown.facing === "front" || frontMoods.has(shown.mood) ? (
-          <Front size={size} mood={shown.mood} />
-        ) : (
-          <Side size={size} mood={shown.mood} facing={shown.facing} />
-        )}
-      </View>
+      <SettledContext value={settled}>
+        <View
+          style={{ width: size, height: size }}
+          accessibilityRole="image"
+          accessibilityLabel="Kotori the long-tailed tit"
+        >
+          {shown.mood === "reading" || shown.mood === "writing" ? (
+            <Book size={size} mood={shown.mood} leaving={shown.leaving} />
+          ) : shown.facing === "front" || frontMoods.has(shown.mood) ? (
+            <Front size={size} mood={shown.mood} />
+          ) : (
+            <Side size={size} mood={shown.mood} facing={shown.facing} />
+          )}
+        </View>
+      </SettledContext>
     </StillContext>
   )
 }

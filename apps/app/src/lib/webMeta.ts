@@ -46,7 +46,8 @@ export const renderMetaHead = (language: Language): string => {
  * first render, with `StartingUp` drawing Kotori in the same place at the same size.
  */
 export const renderBootScreen = (): string => {
-  const svg = mascotSvg()
+  // Reading, as `StartingUp` first shows it.
+  const svg = mascotSvg({ mood: "reading" })
     .replace(
       /\swidth="\d+" height="\d+"/,
       ` width="${BOOT_MASCOT_SIZE}" height="${BOOT_MASCOT_SIZE}" aria-hidden="true"`

@@ -48,8 +48,9 @@ const SLOW_START_MS = 3000
 
 /**
  * The whole screen while the app starts: Kotori in the middle, where the page's own placeholder
- * drew it (`renderBootScreen`), so the two swap without a jump. A server that has been idle
- * takes a few seconds to answer the first request; past `SLOW_START_MS` Kotori says so.
+ * drew it (`renderBootScreen`), so the two swap without a jump. It leafs through its dictionary
+ * while an ordinary start loads. A server that has been idle takes a few seconds to answer the
+ * first request; past `SLOW_START_MS` Kotori is asleep and says it is waking up.
  * `text` is off until the fonts have loaded.
  */
 export const StartingUp = ({ text = true }: { readonly text?: boolean }) => {
@@ -72,7 +73,7 @@ export const StartingUp = ({ text = true }: { readonly text?: boolean }) => {
         backgroundColor: theme.color.background
       }}
     >
-      <Mascot size={BOOT_MASCOT_SIZE} mood={slow ? "sleepy" : "neutral"} />
+      <Mascot size={BOOT_MASCOT_SIZE} mood={slow ? "sleepy" : "reading"} settled />
       {/* Always laid out, so Kotori doesn't move when the line appears. */}
       <View
         style={{ height: BOOT_TEXT_HEIGHT, marginTop: BOOT_TEXT_GAP, opacity: slow && text ? 1 : 0 }}
