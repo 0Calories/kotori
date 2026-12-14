@@ -203,7 +203,8 @@ export const Drawer = ({
         {/* The corners clip here, not on the panel, whose shadow iOS would clip with them. */}
         <View style={[{ flexShrink: 1, overflow: "hidden" }, side ? { flex: 1 } : null, corners]}>
           <GestureDetector gesture={pan}>
-            <View style={{ userSelect: "none" }}>
+            {/* Web: dragging the header with a mouse would otherwise select its title. */}
+            <View style={{ userSelect: "none" } as object}>
               {side ? null : (
                 <View style={{ alignItems: "center", paddingTop: 8 }}>
                   <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: theme.color.border }} />
