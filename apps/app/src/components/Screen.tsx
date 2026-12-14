@@ -12,32 +12,15 @@ import { useTheme } from "../theme/ThemeProvider.tsx"
 import { IconButton } from "./Button.tsx"
 import { Text } from "./Text.tsx"
 
-/** A scrolling page with safe-area padding, centred into a readable column on wide screens. */
-export const Screen = ({
-  children,
-  bottomInset = 110,
-  refreshControl,
-  scroll = true,
-  header,
-  onScroll
-}: {
-  readonly children: ReactNode
-  /** Room left for the floating tab bar. */
-  readonly bottomInset?: number
-  readonly refreshControl?: React.ReactElement<RefreshControlProps>
-  readonly scroll?: boolean
-  /** A bar that stays put above the scrolling content, such as `Header`. */
-  readonly header?: ReactNode
-  readonly onScroll?: (y: number) => void
-}) => {
-  const theme = useTheme()
-  const insets = useSafeAreaInsets()
-  const column = { width: "100%" as const, maxWidth: theme.maxWidth, alignSelf: "center" as const }
+/**
+ * A ref for a `ScrollView` whose text fields should lose focus when the learner drags the
+ * content. Web only, on the DOM node. react-native-web's "on-drag" blurs on every
+ * scroll, including the ones iOS uses to follow the caret, and its pointer
+ * props do not see the gesture that actually scrolls. A vertical drag sets
+ * the flag; wheel, trackpad, and caret scrolls do not.
+ */
+export const useBlurOnDragScroll = () => {
   const scrollerRef = useRef<HTMLElement | null>(null)
-  // Web only, on the DOM node. react-native-web's "on-drag" blurs on every
-  // scroll, including the ones iOS uses to follow the caret, and its pointer
-  // props do not see the gesture that actually scrolls. A vertical drag sets
-  // the flag; wheel, trackpad, and caret scrolls do not.
   useEffect(() => {
     const node = scrollerRef.current
     if (Platform.OS !== "web" || node === null) return
@@ -78,6 +61,33 @@ export const Screen = ({
       window.removeEventListener("pointercancel", end)
     }
   }, [])
+  return (node: unknown) => {
+    scrollerRef.current = node instanceof HTMLElement ? node : null
+  }
+}
+
+/** A scrolling page with safe-area padding, centred into a readable column on wide screens. */
+export const Screen = ({
+  children,
+  bottomInset = 110,
+  refreshControl,
+  scroll = true,
+  header,
+  onScroll
+}: {
+  readonly children: ReactNode
+  /** Room left for the floating tab bar. */
+  readonly bottomInset?: number
+  readonly refreshControl?: React.ReactElement<RefreshControlProps>
+  readonly scroll?: boolean
+  /** A bar that stays put above the scrolling content, such as `Header`. */
+  readonly header?: ReactNode
+  readonly onScroll?: (y: number) => void
+}) => {
+  const theme = useTheme()
+  const insets = useSafeAreaInsets()
+  const column = { width: "100%" as const, maxWidth: theme.maxWidth, alignSelf: "center" as const }
+  const scrollerRef = useBlurOnDragScroll()
   const content = {
     ...column,
     paddingTop: header ? theme.space.xs : insets.top + theme.space.sm,
@@ -96,9 +106,7 @@ export const Screen = ({
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.color.background }}
       contentContainerStyle={content}
-      ref={(node) => {
-        scrollerRef.current = node instanceof HTMLElement ? node : null
-      }}
+      ref={scrollerRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={keyboardDismissModeFor(Platform.OS)}
       refreshControl={refreshControl}
