@@ -13,6 +13,7 @@ import { Card } from "./Card.tsx"
 import { GoogleButton, GoogleMark } from "./GoogleButton.tsx"
 import { Input } from "./Input.tsx"
 import { Notice } from "./Notice.tsx"
+import { Skeleton, SkeletonGroup } from "./Skeleton.tsx"
 import { Text } from "./Text.tsx"
 
 /** Better Auth's default minimum; Managed Auth's own answer wins if it differs. */
@@ -28,11 +29,32 @@ const useAccounts = () =>
   })
 
 /**
+ * How the learner signs in, and the ways to change it: Google, then the password. Which of
+ * them an account has comes from Managed Auth, so two button-sized blocks hold their place
+ * until it answers.
+ */
+export const SignInMethods = () => {
+  const accounts = useAccounts()
+  return (
+    <>
+      {accounts.isPending ? (
+        <SkeletonGroup style={{ gap: theme.space.md }}>
+          <Skeleton height={44} />
+          <Skeleton height={44} />
+        </SkeletonGroup>
+      ) : null}
+      <GoogleAccount />
+      <ChangePassword />
+    </>
+  )
+}
+
+/**
  * Attaching Google to an existing account from Settings, so a learner who signed up
  * with a password can use Google from then on. Once Google is attached (or if they
  * signed up with Google to begin with), shows that it's connected instead.
  */
-export const GoogleAccount = () => {
+const GoogleAccount = () => {
   const { t } = useSession()
   const queryClient = useQueryClient()
   const accounts = useAccounts()
@@ -150,7 +172,7 @@ export const GoogleAccount = () => {
 }
 
 /** Changing the password from Settings. Signs the learner's other devices out, not this one. */
-export const ChangePassword = () => {
+const ChangePassword = () => {
   const { t, changePassword } = useSession()
   const accounts = useAccounts()
   const [open, setOpen] = useState(false)

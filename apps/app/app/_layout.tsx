@@ -75,6 +75,9 @@ export const ErrorBoundary = Sentry.wrapExpoRouterErrorBoundary(function RootErr
   )
 })
 
+/** A link straight to a screen that opens over another (settings) puts the look-up screen beneath it. */
+export const unstable_settings = { anchor: "(tabs)" }
+
 SplashScreen.preventAutoHideAsync().catch(() => {})
 // Pronunciation should play even when the phone's ring switch is on silent.
 setAudioModeAsync({ playsInSilentMode: true }).catch(() => {})
@@ -138,7 +141,16 @@ const Navigator = ({ fontsLoaded }: { readonly fontsLoaded: boolean }) => {
           <Stack.Screen name="(tabs)" options={{ title: t.appName }} />
           <Stack.Screen name="entry/[id]" options={{ title: t.appName }} />
           <Stack.Screen name="sources/[id]" options={{ title: titled(t.entry.sources) }} />
-          <Stack.Screen name="settings" options={{ presentation: "modal", title: titled(t.settings.title) }} />
+          {/* A drawer over the screen beneath, which brings its own animation (`Drawer`). */}
+          <Stack.Screen
+            name="settings"
+            options={{
+              presentation: "transparentModal",
+              animation: "none",
+              contentStyle: { backgroundColor: "transparent" },
+              title: titled(t.settings.title)
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={status === "onboarding"}>
           <Stack.Screen name="onboarding" options={{ animation: "fade", title: t.appName }} />
