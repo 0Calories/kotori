@@ -1,5 +1,7 @@
 import type { Language } from "@kotori/contracts"
 import { brand, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, SITE_URL } from "../i18n/brand.ts"
+import { mascotSvg } from "../mascot/svg.ts"
+import { BOOT_MASCOT_SIZE, BOOT_TEXT_GAP, BOOT_TEXT_HEIGHT } from "./bootScreen.ts"
 
 const escapeAttribute = (value: string) =>
   value.replace(/[&"<>]/g, (ch) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[ch]!)
@@ -38,6 +40,33 @@ export const renderMetaHead = (language: Language): string => {
   ].join("\n")
 }
 
+/**
+ * Kotori in the middle of the page, drawn into `#root` by the HTML itself: what a visitor sees
+ * while the bundle downloads, instead of an empty page. React replaces `#root`'s contents on its
+ * first render, with `StartingUp` drawing Kotori in the same place at the same size.
+ */
+export const renderBootScreen = (): string => {
+  // Asleep, as `StartingUp` shows it.
+  const svg = mascotSvg({ mood: "sleepy" })
+    .replace(
+      /\swidth="\d+" height="\d+"/,
+      ` width="${BOOT_MASCOT_SIZE}" height="${BOOT_MASCOT_SIZE}" aria-hidden="true"`
+    )
+    .replace(/\n\s*/g, "")
+  // The same box as `StartingUp`: 24px of padding, then Kotori with room for its line underneath.
+  const style = [
+    "display:flex",
+    "flex:1",
+    "flex-direction:column",
+    "align-items:center",
+    "justify-content:center",
+    "box-sizing:border-box",
+    "padding:24px",
+    `padding-bottom:${24 + BOOT_TEXT_GAP + BOOT_TEXT_HEIGHT}px`
+  ].join(";")
+  return `<div id="kotori-boot" style="${style}">${svg}</div>`
+}
+
 export const applyWebMeta = (html: string, language: Language): string => {
   const meta = brand[language]
   const withoutExistingMeta = html
@@ -52,5 +81,7 @@ export const applyWebMeta = (html: string, language: Language): string => {
       `<noscript>\n      <div class="kotori-noscript">\n        <div>\n          <h1>${escapeText(meta.noscriptHeading)}</h1>\n          <p>${escapeText(meta.noscriptBody)}</p>\n        </div>\n      </div>\n    </noscript>`
     )
 
-  return withoutExistingMeta.replace(/<\/head>/i, `${renderMetaHead(language)}\n  </head>`)
+  return withoutExistingMeta
+    .replace(/<div id="root">\s*<\/div>/i, `<div id="root">${renderBootScreen()}</div>`)
+    .replace(/<\/head>/i, `${renderMetaHead(language)}\n  </head>`)
 }

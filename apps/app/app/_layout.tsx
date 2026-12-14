@@ -24,7 +24,7 @@ import { retryOffline } from "../src/api/errors.ts"
 import { Button } from "../src/components/Button.tsx"
 import { iconFonts } from "../src/components/Icon.tsx"
 import { Screen } from "../src/components/Screen.tsx"
-import { MascotMessage } from "../src/components/States.tsx"
+import { MascotMessage, StartingUp } from "../src/components/States.tsx"
 import { strings } from "../src/i18n/strings.ts"
 import { isUnguardedRoute } from "../src/lib/legal.ts"
 import { sentryRedaction } from "../src/lib/sentryRedaction.ts"
@@ -107,7 +107,8 @@ const Navigator = ({ fontsLoaded }: { readonly fontsLoaded: boolean }) => {
     if (Platform.OS === "web") syncWebLanguage(language)
   }, [language])
 
-  if (!ready) return null
+  // Native still shows its splash image over this; the web has nothing else to show.
+  if (!ready) return <StartingUp text={fontsLoaded} />
 
   if ((status === "offline" || status === "unavailable") && !unguarded) {
     return (
