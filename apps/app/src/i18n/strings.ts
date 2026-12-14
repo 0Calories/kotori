@@ -25,6 +25,8 @@ const en = {
   common: {
     retry: "Try again",
     loading: "Loading",
+    /** Under Kotori at start-up, once the server has taken a few seconds to answer. */
+    wakingUp: "Kotori is just waking up. One moment…",
     /** Above a screen that is still showing what was loaded before. */
     notRefreshed:
       "Kotori flew off to check for anything new and came back empty-handed. This might be a little behind.",
@@ -616,6 +618,7 @@ const ja: Strings = {
   common: {
     retry: "もう一度",
     loading: "読み込み中",
+    wakingUp: "ことりが目を覚ましているところです。少しだけお待ちください…",
     notRefreshed: "ことりが新しい情報を見に行ったけど、手ぶらで戻ってきました。表示が少し古いかもしれません。",
     cancel: "キャンセル",
     done: "完了",

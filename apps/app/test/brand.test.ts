@@ -67,6 +67,9 @@ describe("branding copy and localized metadata", () => {
     assert.strictEqual(enHtml.match(/name="description"/g)?.length, 1)
     assert.include(enHtml, '<script src="/_expo/static/js/web/index.js" defer></script>')
 
+    // Kotori is on the page before the bundle runs, inside the root React then takes over.
+    assert.match(enHtml, /<div id="root"><div id="kotori-boot"[^>]*><svg[\s\S]*<\/svg><\/div><\/div>/)
+
     const jaHtml = applyWebMeta(shell, "ja")
     assert.include(jaHtml, '<html lang="ja">')
     assert.include(jaHtml, `<title>${brand.ja.title}</title>`)
