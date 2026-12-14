@@ -189,8 +189,7 @@ const en = {
     removeRecent: (term: string) => `Remove ${term} from recent searches`,
     common: "common",
     inflected: (forms: string) => `${forms} form`,
-    title: "What do you want to look up?",
-    language: "Language and settings"
+    title: "What do you want to look up?"
   },
   entry: {
     forms: "Also written",
@@ -766,8 +765,7 @@ const ja: Strings = {
     removeRecent: (term: string) => `「${term}」を最近の検索から削除`,
     common: "よく使う",
     inflected: (forms: string) => forms,
-    title: "何を調べたい？",
-    language: "言語と設定"
+    title: "何を調べたい？"
   },
   entry: {
     forms: "別の表記",

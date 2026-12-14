@@ -44,11 +44,6 @@ const greeting = (target: Language, name: string | null) => {
 /** How many recent searches to keep and show as chips under the search field. */
 const MAX_RECENT = 6
 
-const LANGUAGE_NAMES: Record<Language, { readonly short: string; readonly long: string }> = {
-  en: { short: "EN", long: "English" },
-  ja: { short: "日本語", long: "日本語" }
-}
-
 export default function LookUpScreen() {
   const theme = useTheme()
   const { t, profile } = useSession()
@@ -60,7 +55,6 @@ export default function LookUpScreen() {
   const [query, setQuery] = useState("")
   const [recent, setRecent] = usePreference<ReadonlyArray<string>>("recent-searches", [])
   const debounced = useDebounced(query.trim(), 220)
-  const native = profile?.nativeLanguage ?? "en"
   const target = profile?.targetLanguage ?? "ja"
   const search = useSearch(debounced, target)
   // Fetched up front, so a search Kotori has already answered shows the answer with its results.
@@ -139,16 +133,10 @@ export default function LookUpScreen() {
             haptic
             onPress={() => router.push("/settings")}
             accessibilityRole="button"
-            accessibilityLabel={`${t.dictionary.language}: ${LANGUAGE_NAMES[native].long} → ${LANGUAGE_NAMES[target].long}`}
-            style={[pill, { gap: 5, paddingHorizontal: 14 }]}
+            accessibilityLabel={t.settings.title}
+            style={[pill, { width: 40, justifyContent: "center" }]}
           >
-            <Text variant="caption" size={13} weight="semibold">
-              {LANGUAGE_NAMES[native].short}
-            </Text>
-            <Icon name="arrow_right_alt" size={17} color={theme.color.text} />
-            <Text variant="caption" size={13} weight="semibold">
-              {LANGUAGE_NAMES[target].long}
-            </Text>
+            <Icon name="settings" size={22} color={theme.color.text} />
           </PressableScale>
         </View>
 
