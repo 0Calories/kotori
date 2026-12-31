@@ -4,11 +4,12 @@
 # package's `dist/` before `flyctl deploy` runs. The runtime stage installs production dependencies
 # in a cached layer before copying the compiled artifacts and migrations.
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV CI=true
-RUN corepack enable
+# Node 25 and later no longer bundle Corepack.
+RUN npm install -g corepack@0.37.0 && corepack enable
 WORKDIR /app
 
 FROM base AS stage
