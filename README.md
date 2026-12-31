@@ -46,7 +46,7 @@ Run `pnpm graph` (`nx graph`) to explore how the packages fit together.
 
 ## Getting started
 
-You'll need **Node 24** (pinned in `.node-version`), **pnpm 12** (`corepack enable`), and **Docker** (for local Postgres).
+You'll need **Node 26** (pinned in `.node-version`), **pnpm 12** (`npm install -g corepack && corepack enable`), and **Docker** (for local Postgres).
 
 ### 1. Install dependencies
 
